@@ -8,7 +8,7 @@ import jdk.internal.vm.annotation.ForceInline;
 import jdk.internal.vm.annotation.IntrinsicCandidate;
 
 public final class Method extends Executable {
-    private int entry;  /* Used by FlintJVM */
+    private long entry;  /* Used by FlintJVM */
     private final Class<?> clazz;
     private final String name;
     private final Class<?> returnType;

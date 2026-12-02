@@ -6,7 +6,7 @@ import jdk.internal.reflect.CallerSensitive;
 import jdk.internal.vm.annotation.ForceInline;
 
 public final class Constructor<T> extends Executable {
-    private int entry;  /* Used by FlintJVM */
+    private long entry;  /* Used by FlintJVM */
     private final Class<T> clazz;
     private final Class<?>[] parameterTypes;
     private final Class<?>[] exceptionTypes;

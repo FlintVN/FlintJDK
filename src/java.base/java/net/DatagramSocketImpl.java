@@ -4,8 +4,8 @@ import java.io.FileDescriptor;
 import java.io.IOException;
 
 public abstract class DatagramSocketImpl implements SocketOptions {
-    protected int localPort;
     protected FileDescriptor fd;
+    protected int localPort;
 
     public DatagramSocketImpl() {
 
