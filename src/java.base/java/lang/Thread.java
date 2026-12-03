@@ -5,7 +5,7 @@ public class Thread implements Runnable {
     public static final int NORM_PRIORITY = 5;
     public static final int MAX_PRIORITY = 10;
 
-    private volatile int handle;
+    private volatile long handle;
     private volatile String name;
     volatile boolean interrupted;
     private final Runnable task;
@@ -96,7 +96,7 @@ public class Thread implements Runnable {
         return handle != 0;
     }
 
-    public final int threadId() {
+    public final long threadId() {
         return handle;
     }
 

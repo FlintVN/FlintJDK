@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Objects;
 
 public final class FileDescriptor {
-    private int fd;
+    private long fd;
 
     public static final FileDescriptor in = new FileDescriptor(0);
     public static final FileDescriptor out = new FileDescriptor(1);
@@ -15,7 +15,7 @@ public final class FileDescriptor {
         fd = -1;
     }
 
-    private FileDescriptor(int fd) {
+    private FileDescriptor(long fd) {
         this.fd = fd;
     }
 

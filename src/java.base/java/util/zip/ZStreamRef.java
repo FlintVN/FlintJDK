@@ -1,13 +1,13 @@
 package java.util.zip;
 
 class ZStreamRef {
-    private volatile int address;
+    private volatile long address;
 
-    ZStreamRef(int address) {
+    ZStreamRef(long address) {
         this.address = address;
     }
 
-    int address() {
+    long address() {
         return address;
     }
 

@@ -137,7 +137,7 @@ public class Inflater implements AutoCloseable {
 
     public void end() {
         synchronized (zsRef) {
-            int addr = zsRef.address();
+            long addr = zsRef.address();
             zsRef.clear();
             if (addr != 0) {
                 end(addr);
@@ -157,12 +157,12 @@ public class Inflater implements AutoCloseable {
         }
     }
 
-    private native static int init(boolean nowrap);
-    private native static void setDictionary(int addr, byte[] b, int off, int len);
-    private native int inflateBytes(int addr, byte[] b, int off, int len) throws DataFormatException;
-    private native static int getAdler(int addr);
-    private native static void reset(int addr);
-    private native static void end(int addr);
+    private native static long init(boolean nowrap);
+    private native static void setDictionary(long addr, byte[] b, int off, int len);
+    private native int inflateBytes(long addr, byte[] b, int off, int len) throws DataFormatException;
+    private native static int getAdler(long addr);
+    private native static void reset(long addr);
+    private native static void end(long addr);
 
     @Override
     public void close() {
