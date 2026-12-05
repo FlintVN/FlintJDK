@@ -5,10 +5,6 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.SocketTimeoutException;
 
-/** Internal bridge to the platform's authenticated TLS implementation.
- * The platform must have a trusted CA bundle and a synchronized wall clock.
- * Missing native support is an error; there is no unverified fallback.
- */
 public final class TlsSocket {
     private volatile int handle;
     private final int readTimeout;
