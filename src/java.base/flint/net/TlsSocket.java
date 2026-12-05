@@ -13,7 +13,7 @@ public final class TlsSocket {
     public TlsSocket(String host, int port, int connectTimeout, int readTimeout) throws IOException {
         this.readTimeout = readTimeout;
         try {
-            handle = open(host, port, connectTimeout == 0 ? 20000 : Math.max(250, Math.min(20000, connectTimeout)));
+            handle = open(host, port, connectTimeout);
         }
         catch (LinkageError unavailable) {
             throw new IOException("Authenticated TLS is unavailable in this firmware");
