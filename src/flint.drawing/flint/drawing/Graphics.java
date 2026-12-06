@@ -2,6 +2,7 @@ package flint.drawing;
 
 public abstract class Graphics {
     static GraphicsFactory factory;
+    static int bytesPerPixel = 2;
 
     protected int x;
     protected int y;
@@ -32,6 +33,26 @@ public abstract class Graphics {
         Graphics.factory = factory;
     }
 
+    /**
+     * Selects the drawing backend from the primary display's pixel size.
+     * Called once by the platform display layer before any surface or image
+     * is created. Idempotent for the same size.
+     */
+    public static synchronized void configure(int bytesPerPixel) {
+        if (bytesPerPixel != 2 && bytesPerPixel != 4)
+            throw new IllegalArgumentException("Unsupported display pixel size: " + bytesPerPixel);
+        if (factory != null) {
+            if (Graphics.bytesPerPixel != bytesPerPixel)
+                throw new IllegalStateException("Graphics has already been configured for " + Graphics.bytesPerPixel + " bytes per pixel");
+            return;
+        }
+        Graphics.bytesPerPixel = bytesPerPixel;
+    }
+
+    public static synchronized int getBytesPerPixel() {
+        return bytesPerPixel;
+    }
+
     public static Graphics create(int width, int height, byte[] buff) {
         ensureFactoryNotNull();
         return factory.createGraphic(width, height, buff);
@@ -51,7 +72,7 @@ public abstract class Graphics {
 
     private static synchronized void ensureFactoryNotNull() {
         if (factory == null)
-            factory = Rgb565Graphics.getGraphicsFactory();
+            factory = bytesPerPixel == 4 ? Argb8888Graphics.getGraphicsFactory() : Rgb565Graphics.getGraphicsFactory();
     }
 
     public int getX() {
