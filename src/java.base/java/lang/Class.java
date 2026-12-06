@@ -6,6 +6,8 @@ import java.io.InputStream;
 import java.io.FileInputStream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
+import java.util.Map;
+import java.util.HashMap;
 import java.util.Objects;
 import java.lang.invoke.TypeDescriptor;
 import java.lang.reflect.Array;
@@ -22,6 +24,8 @@ public final class Class<T> implements Type, TypeDescriptor.OfField<Class<?>> {
     private static final int SYNTHETIC = 0x00001000;
 
     private static final Class<?>[] EMPTY_CLASS_ARRAY = new Class<?>[0];
+
+    private static Map<String, ZipFile> zipCache = new HashMap<>();
 
     private transient String name;
     private transient String packageName;
@@ -448,7 +452,7 @@ public final class Class<T> implements Type, TypeDescriptor.OfField<Class<?>> {
         if (!name.startsWith("/"))
             packagePath = getPackageName().replace('.', File.separatorChar) + File.separator;
         for (int i = 0; i < cp.length; i++) {
-            InputStream in = getResourceAsStream(cp[i], packageName, name);
+            InputStream in = getResourceAsStream(cp[i], packagePath, name);
             if (in != null)
                 return in;
         }
@@ -465,11 +469,19 @@ public final class Class<T> implements Type, TypeDescriptor.OfField<Class<?>> {
                     name = name.substring(1);
                 else
                     name = packagePath + name;
-                ZipFile zip = new ZipFile(parent);
+                ZipFile zip = zipCache.get(parent);
+                if (zip == null) {
+                    synchronized (zipCache) {
+                        zip = zipCache.get(parent);
+                        if (zip == null) {
+                            zip = new ZipFile(parent);
+                            zipCache.put(parent, zip);
+                        }
+                    }
+                }
                 ZipEntry entry = zip.getEntry(name);
                 if (entry != null)
-                    return new ZipFileInputStream(zip, zip.getInputStream(entry));
-                zip.close();
+                    return zip.getInputStream(entry);
             }
             else {
                 if (name.startsWith("/"))
@@ -483,46 +495,6 @@ public final class Class<T> implements Type, TypeDescriptor.OfField<Class<?>> {
 
         }
         return null;
-    }
-
-    private class ZipFileInputStream extends InputStream {
-        private ZipFile zf;
-        private InputStream in;
-
-        public ZipFileInputStream(ZipFile zf, InputStream in) {
-            this.zf = zf;
-            this.in = in;
-        }
-
-        public int available() throws IOException {
-            return in.available();
-        }
-
-        public int read(byte b[], int off, int len) throws IOException {
-            return in.read(b, off, len);
-        }
-
-        public int read() throws IOException {
-            return in.read();
-        }
-
-        public long skip(long n) throws IOException {
-            return in.skip(n);
-        }
-
-        public void close() throws IOException {
-            synchronized (in) {
-                if (zf == null)
-                    return;
-                try {
-                    in.close();
-                }
-                finally {
-                    zf.close();
-                    zf = null;
-                }
-            }
-        }
     }
 
     private String methodToString(String name, Class<?>[] argTypes) {
