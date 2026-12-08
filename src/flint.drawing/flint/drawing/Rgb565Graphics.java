@@ -63,6 +63,9 @@ public class Rgb565Graphics extends Graphics {
     public native void fillPolygon(int color, Point[] points);
 
     @Override
+    public native void drawChar(char c, Font font, int color, int x, int y);
+
+    @Override
     public native void drawString(String str, Font font, int color, int x, int y);
 
     @Override
