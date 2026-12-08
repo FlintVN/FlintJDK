@@ -210,9 +210,15 @@ public abstract class Graphics {
         drawString(str, font, color, p.x, p.y);
     }
 
+    public static native Size measureChar(char c, Font font);
+
     public static native Size measureString(String str, Font font);
 
+    public static native int measureCharWidth(char c, Font font);
+
     public static native int measureStringWidth(String str, Font font);
+
+    public static native int measureCharHeight(char c, Font font);
 
     public static native int measureStringHeight(String str, Font font);
 
