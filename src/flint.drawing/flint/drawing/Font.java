@@ -26,11 +26,17 @@ public class Font {
 
     public native Size measure(String str);
 
+    public native Size measure(String str, int beginIndex, int endIndex);
+
     public native int measureWidth(char c);
 
     public native int measureWidth(String str);
 
+    public native int measureWidth(String str, int beginIndex, int endIndex);
+
     public native int measureHeight(char c);
 
     public native int measureHeight(String str);
+
+    public native int measureHeight(String str, int beginIndex, int endIndex);
 }
