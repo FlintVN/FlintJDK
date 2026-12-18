@@ -62,9 +62,7 @@ public class HttpsURLConnection extends HttpURLConnection {
 
     @Override
     protected boolean canFollowRedirect(URL target) {
-        return super.canFollowRedirect(target)
-            && url.getHost().equalsIgnoreCase(target.getHost())
-            && effectivePort(target) == effectivePort(url);
+        return super.canFollowRedirect(target) && url.getHost().equalsIgnoreCase(target.getHost()) && effectivePort(target) == effectivePort(url);
     }
 
     private static int effectivePort(URL url) {

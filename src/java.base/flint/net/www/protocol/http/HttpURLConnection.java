@@ -237,9 +237,8 @@ public class HttpURLConnection extends java.net.HttpURLConnection {
                         socketOut.flush();
                     }
                 }
-                else if (!sentRequests) {
+                else if (!sentRequests)
                     writeRequestHeaders(-1, false);
-                }
 
                 responses.parseHeader(socketIn);
                 parsedHeader = true;
@@ -313,8 +312,7 @@ public class HttpURLConnection extends java.net.HttpURLConnection {
             return false;
         if (streamingOut != null)
             return false;
-        return code == HTTP_MOVED_PERM || code == HTTP_MOVED_TEMP ||
-               code == HTTP_SEE_OTHER || code == 307 || code == 308;
+        return code == HTTP_MOVED_PERM || code == HTTP_MOVED_TEMP || code == HTTP_SEE_OTHER || code == 307 || code == 308;
     }
 
     private InputStream createBodyStream() throws IOException {
