@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.PrintStream;
+import java.net.IDN;
 import java.net.InetSocketAddress;
 import java.net.ProtocolException;
 import java.net.Proxy;
@@ -16,6 +17,7 @@ import java.net.Socket;
 import java.net.URL;
 import java.util.List;
 import java.util.Map;
+import flint.net.util.IPAddressUtil;
 import flint.net.www.MessageHeader;
 
 public class HttpURLConnection extends java.net.HttpURLConnection {
@@ -33,6 +35,7 @@ public class HttpURLConnection extends java.net.HttpURLConnection {
 
     private InputStream inputStream;
     private InputStream errorStream;
+    private IOException responseFailure;
     private ByteArrayOutputStream poster;
     private OutputStream streamingOut;
     private boolean sentRequests = false;
@@ -61,12 +64,16 @@ public class HttpURLConnection extends java.net.HttpURLConnection {
 
     @Override
     public synchronized void connect() throws IOException {
+        if (responseFailure != null)
+            throw responseFailure;
         if (connected)
             return;
         try {
             openSocket();
         }
         catch (IOException | RuntimeException e) {
+            if (e instanceof IOException)
+                responseFailure = (IOException)e;
             closeSocket();
             throw e;
         }
@@ -77,27 +84,53 @@ public class HttpURLConnection extends java.net.HttpURLConnection {
         InetSocketAddress endpoint = resolveConnectEndpoint();
 
         socket = new Socket();
-        int connectTimeout = getConnectTimeout();
-        if (connectTimeout > 0)
-            socket.setSoTimeout(connectTimeout);
-        socket.connect(endpoint);
+        socket.connect(endpoint, getConnectTimeout());
         int readTimeout = getReadTimeout();
-        if (readTimeout > 0 || connectTimeout > 0)
+        if (readTimeout > 0)
             socket.setSoTimeout(readTimeout);
 
         socketIn = new BufferedInputStream(socket.getInputStream());
         socketOut = new BufferedOutputStream(socket.getOutputStream());
     }
 
+    protected static String asciiHost(URL url) throws ProtocolException {
+        String host = url.getHost();
+        if (host == null || host.isEmpty())
+            throw new ProtocolException("Invalid host in URL: " + url);
+        if (host.charAt(0) == '[') {
+            if (host.length() < 4 || host.charAt(host.length() - 1) != ']'
+                    || !IPAddressUtil.isIPv6LiteralAddress(host.substring(1, host.length() - 1))) {
+                throw new ProtocolException("Invalid IPv6 host in URL: " + url);
+            }
+            return host;
+        }
+        String ascii;
+        try {
+            ascii = IDN.toASCII(host);
+        }
+        catch (IllegalArgumentException e) {
+            throw new ProtocolException("Invalid host in URL: " + url + " (" + e.getMessage() + ")");
+        }
+        if (ascii.isEmpty())
+            throw new ProtocolException("Invalid host in URL: " + url);
+        for (int i = 0; i < ascii.length(); i++) {
+            char c = ascii.charAt(i);
+            if (c <= ' ' || c > '~' || c == '/' || c == '?' || c == '#' || c == '@' || c == ':')
+                throw new ProtocolException("Invalid host in URL: " + url);
+        }
+        return ascii;
+    }
+
     protected InetSocketAddress resolveConnectEndpoint() throws ProtocolException {
         if (usingProxy()) {
-            if (instProxy != null && instProxy.type() == Proxy.Type.HTTP)
-                return (InetSocketAddress)instProxy.address();
+            if (instProxy != null && instProxy.type() == Proxy.Type.HTTP) {
+                InetSocketAddress proxyAddress = (InetSocketAddress)instProxy.address();
+                return proxyAddress.isUnresolved()
+                    ? new InetSocketAddress(proxyAddress.getHostString(), proxyAddress.getPort()) : proxyAddress;
+            }
             return new InetSocketAddress(handler.proxy, handler.proxyPort);
         }
-        String connectHost = url.getHost();
-        if (connectHost == null || connectHost.isEmpty())
-            throw new ProtocolException("Invalid host in URL: " + url);
+        String connectHost = asciiHost(url);
         int connectPort = url.getPort();
         if (connectPort == -1)
             connectPort = handler.getDefaultPort();
@@ -157,13 +190,20 @@ public class HttpURLConnection extends java.net.HttpURLConnection {
         if (sentRequests)
             return;
 
-        String requestURI;
-        if (useFullRequestURI())
-            requestURI = url.toExternalForm();
-        else {
-            requestURI = url.getFile();
-            if (requestURI == null || requestURI.isEmpty())
-                requestURI = "/";
+        String ascii = asciiHost(url);
+        String requestURI = url.getFile();
+        if (requestURI == null || requestURI.isEmpty())
+            requestURI = "/";
+        else if (requestURI.charAt(0) == '?')
+            requestURI = "/" + requestURI;
+
+        if (useFullRequestURI()) {
+            StringBuilder uri = new StringBuilder();
+            uri.append(url.getProtocol()).append("://").append(ascii);
+            int port = url.getPort();
+            if (port != -1)
+                uri.append(':').append(port);
+            requestURI = uri.append(requestURI).toString();
         }
 
         String requestLine = method + " " + requestURI + " HTTP/1.1";
@@ -181,7 +221,7 @@ public class HttpURLConnection extends java.net.HttpURLConnection {
             }
         }
 
-        String hostHeader = url.getHost();
+        String hostHeader = ascii;
         int port = url.getPort();
         if (port != -1 && port != handler.getDefaultPort())
             hostHeader = hostHeader + ":" + port;
@@ -209,6 +249,8 @@ public class HttpURLConnection extends java.net.HttpURLConnection {
 
     @Override
     public synchronized InputStream getInputStream() throws IOException {
+        if (responseFailure != null)
+            throw responseFailure;
         if (!doInput)
             throw new ProtocolException("Cannot read from URLConnection if doInput=false (call setDoInput(true))");
 
@@ -297,11 +339,30 @@ public class HttpURLConnection extends java.net.HttpURLConnection {
             success = true;
             return inputStream;
         }
+        catch (IOException e) {
+            if (responseCode == -1)
+                responseFailure = e;
+            throw e;
+        }
         finally {
             inGetInputStream = false;
             if (!success)
                 closeSocket();
         }
+    }
+
+    @Override
+    public synchronized int getResponseCode() throws IOException {
+        if (responseCode == -1 && !parsedHeader) {
+            try {
+                getInputStream();
+            }
+            catch (IOException e) {
+                if (responseCode == -1)
+                    throw e;
+            }
+        }
+        return super.getResponseCode();
     }
 
     protected boolean canFollowRedirect(URL target) {
@@ -366,8 +427,8 @@ public class HttpURLConnection extends java.net.HttpURLConnection {
         return null;
     }
 
-    private void ensureResponseHeaders() {
-        if (!parsedHeader) {
+    private synchronized void ensureResponseHeaders() {
+        if (!parsedHeader && responseFailure == null) {
             try {
                 getInputStream();
             }
@@ -407,6 +468,7 @@ public class HttpURLConnection extends java.net.HttpURLConnection {
     public synchronized void disconnect() {
         closeSocket();
         connected = false;
+        responseFailure = null;
     }
 
     protected void closeSocket() {

@@ -30,7 +30,7 @@ public class FlintSocketImpl extends SocketImpl {
             InetAddress address = InetAddress.getByName(host);
             this.port = port;
             this.address = address;
-            connectToAddress(address, port);
+            connectToAddress(address, port, 0);
             return;
         }
         catch (UnknownHostException e) {
@@ -49,7 +49,7 @@ public class FlintSocketImpl extends SocketImpl {
         this.address = address;
 
         try {
-            connectToAddress(address, port);
+            connectToAddress(address, port, 0);
             return;
         }
         catch (IOException e) {
@@ -58,12 +58,30 @@ public class FlintSocketImpl extends SocketImpl {
         }
     }
 
-    private void connectToAddress(InetAddress address, int port) throws IOException {
+    @Override
+    protected void connect(SocketAddress endpoint, int timeout) throws IOException {
+        if (timeout == 0) {
+            super.connect(endpoint, timeout);
+            return;
+        }
+
+        InetSocketAddress target = (InetSocketAddress)endpoint;
+        if (target.isUnresolved())
+            throw new UnknownHostException(target.getHostString());
+        address = target.getAddress();
+        port = target.getPort();
+        connectToAddress(address, port, timeout);
+    }
+
+    private void connectToAddress(InetAddress address, int port, int timeout) throws IOException {
         IOException pending = null;
 
         for (int i = 0; i < 3; i++) {
             try {
-                socketConnect(address, port);
+                if (timeout == 0)
+                    socketConnect(address, port);
+                else
+                    socketConnect(address, port, timeout);
                 return;
             }
             catch (ProtocolException e) {
@@ -184,6 +202,8 @@ public class FlintSocketImpl extends SocketImpl {
 
     private native void socketCreate() throws IOException;
     private native void socketConnect(InetAddress address, int port) throws IOException;
+
+    private native void socketConnect(InetAddress address, int port, int timeout) throws IOException;
     private native void socketBind(InetAddress address, int port) throws IOException;
     private native void socketListen(int count) throws IOException;
     private native void socketAccept(SocketImpl s) throws IOException;

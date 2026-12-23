@@ -1,111 +1,179 @@
 package flint.net;
 
+import java.io.Closeable;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InterruptedIOException;
 import java.io.OutputStream;
+import java.net.SocketException;
 import java.net.SocketTimeoutException;
 
-public final class TlsSocket {
-    private volatile int handle;
-    private final int readTimeout;
+public final class TlsSocket implements Closeable {
     private static final int MAX_PACKET = 16384;
 
+    public static final int SESSION_PROTOCOL       = 0;
+    public static final int SESSION_CIPHER_SUITE   = 1;
+    public static final int SESSION_SUBJECT        = 2;
+    public static final int SESSION_ISSUER         = 3;
+    public static final int SESSION_CERT_VERSION   = 4;
+    public static final int SESSION_SIG_ALGORITHM  = 5;
+    public static final int SESSION_SERIAL_NUMBER  = 6;
+    public static final int SESSION_NOT_BEFORE     = 7;
+    public static final int SESSION_NOT_AFTER      = 8;
+    public static final int SESSION_INFO_LENGTH    = 9;
+
+    private volatile int handle;
+    private final int readTimeout;
+    private final InputStream input;
+    private final OutputStream output;
+
     public TlsSocket(String host, int port, int connectTimeout, int readTimeout) throws IOException {
+        this(host, port, connectTimeout, readTimeout, false);
+    }
+
+    public static TlsSocket forUrlConnection(String host, int port, int connectTimeout, int readTimeout)
+            throws IOException {
+        return new TlsSocket(host, port, connectTimeout, readTimeout, true);
+    }
+
+    private TlsSocket(String host, int port, int connectTimeout, int readTimeout, boolean urlConnection)
+            throws IOException {
+        if (host == null)
+            throw new NullPointerException("host");
+        if (host.isEmpty())
+            throw new IllegalArgumentException("host cannot be empty");
+        if (port <= 0 || port > 65535)
+            throw new IllegalArgumentException("port out of range: " + port);
+        if (connectTimeout < 0 || readTimeout < 0)
+            throw new IllegalArgumentException("timeout can not be negative");
+
         this.readTimeout = readTimeout;
+        int h;
         try {
-            handle = open(host, port, connectTimeout);
+            h = open(host, port, urlConnection && connectTimeout == 0 ? -1 : connectTimeout);
         }
-        catch (LinkageError unavailable) {
+        catch (LinkageError e) {
             throw new IOException("Authenticated TLS is unavailable in this firmware");
         }
-        if (handle == 0)
+        if (h == 0)
             throw new IOException("Authenticated TLS connection was not created");
+        this.handle = h;
+        this.input = new TlsInputStream();
+        this.output = new TlsOutputStream();
     }
 
-    private int active() throws IOException {
-        int value = handle;
-        if (value == 0)
-            throw new IOException("TLS connection is closed");
-        return value;
+    public InputStream getInputStream() throws IOException {
+        active();
+        return input;
     }
 
-    public InputStream getInputStream() {
-        return new InputStream() {
-            @Override
-            public int read() throws IOException {
-                byte[] one = new byte[1];
-                return read(one, 0, 1) < 0 ? -1 : one[0] & 255;
-            }
-
-            @Override
-            public int read(byte[] bytes, int offset, int length) throws IOException {
-                checkRange(bytes, offset, length);
-                if (length == 0)
-                    return 0;
-                long started = System.nanoTime();
-                while (true) {
-                    int count = TlsSocket.read(active(), bytes, offset, Math.min(length, MAX_PACKET));
-                    if (count != 0)
-                        return count;
-                    if (readTimeout > 0 && (System.nanoTime() - started) / 1000000L >= readTimeout)
-                        throw new SocketTimeoutException("TLS read timed out");
-                    if (Thread.currentThread().isInterrupted())
-                        throw new IOException("TLS read interrupted");
-                    Thread.yield();
-                }
-            }
-
-            @Override
-            public void close() {
-                TlsSocket.this.close();
-            }
-        };
+    public OutputStream getOutputStream() throws IOException {
+        active();
+        return output;
     }
 
-    public OutputStream getOutputStream() {
-        return new OutputStream() {
-            @Override
-            public void write(int value) throws IOException {
-                write(new byte[] { (byte)value }, 0, 1);
-            }
+    public int getReadTimeout() {
+        return readTimeout;
+    }
 
-            @Override
-            public void write(byte[] bytes, int offset, int length) throws IOException {
-                checkRange(bytes, offset, length);
-                while (length > 0) {
-                    int count = Math.min(length, MAX_PACKET);
-                    TlsSocket.write(active(), bytes, offset, count);
-                    offset += count;
-                    length -= count;
-                }
-            }
-
-            @Override
-            public void close() {
-                TlsSocket.this.close();
-            }
-        };
+    public boolean isClosed() {
+        return handle == 0;
     }
 
     public String[] getSessionInfo() throws IOException {
         return sessionInfo(active());
     }
 
-    public void close() {
-        int value;
-        synchronized (this) {
-            value = handle;
-            handle = 0;
-        }
-        if (value != 0)
-            close(value);
+    public synchronized void close() {
+        int h = handle;
+        handle = 0;
+        if (h != 0)
+            close(h);
     }
 
-    private static void checkRange(byte[] bytes, int offset, int length) {
-        if (bytes == null)
+    private int active() throws IOException {
+        int h = handle;
+        if (h == 0)
+            throw new SocketException("TLS connection is closed");
+        return h;
+    }
+
+    private static void checkBounds(byte[] b, int off, int len) {
+        if (b == null)
             throw new NullPointerException();
-        if (offset < 0 || length < 0 || offset > bytes.length - length)
+        if (off < 0 || len < 0 || len > b.length - off)
             throw new IndexOutOfBoundsException();
+    }
+
+    private int readSome(byte[] b, int off, int len) throws IOException {
+        checkBounds(b, off, len);
+        active();
+        if (len == 0)
+            return 0;
+        if (len > MAX_PACKET)
+            len = MAX_PACKET;
+
+        long start = (readTimeout > 0) ? System.nanoTime() : 0;
+        for (;;) {
+            int n = read(active(), b, off, len);
+            if (n > 0)
+                return n;
+            if (n < 0)
+                return -1;
+            if (Thread.currentThread().isInterrupted())
+                throw new InterruptedIOException("TLS read interrupted");
+            if (readTimeout > 0 && (System.nanoTime() - start) / 1000000L >= readTimeout)
+                throw new SocketTimeoutException("TLS read timed out");
+            Thread.yield();
+        }
+    }
+
+    private void writeAll(byte[] b, int off, int len) throws IOException {
+        checkBounds(b, off, len);
+        active();
+        while (len > 0) {
+            int n = (len > MAX_PACKET) ? MAX_PACKET : len;
+            write(active(), b, off, n);
+            off += n;
+            len -= n;
+        }
+    }
+
+    private final class TlsInputStream extends InputStream {
+        @Override
+        public int read() throws IOException {
+            byte[] one = new byte[1];
+            int n = readSome(one, 0, 1);
+            return (n < 0) ? -1 : (one[0] & 255);
+        }
+
+        @Override
+        public int read(byte[] b, int off, int len) throws IOException {
+            return readSome(b, off, len);
+        }
+
+        @Override
+        public void close() {
+            TlsSocket.this.close();
+        }
+    }
+
+    private final class TlsOutputStream extends OutputStream {
+        @Override
+        public void write(int b) throws IOException {
+            byte[] one = new byte[] { (byte)b };
+            writeAll(one, 0, 1);
+        }
+
+        @Override
+        public void write(byte[] b, int off, int len) throws IOException {
+            writeAll(b, off, len);
+        }
+
+        @Override
+        public void close() {
+            TlsSocket.this.close();
+        }
     }
 
     private static native int open(String host, int port, int timeout) throws IOException;
