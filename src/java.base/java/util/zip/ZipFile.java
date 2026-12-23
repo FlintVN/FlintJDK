@@ -30,14 +30,14 @@ public class ZipFile implements ZipConstants, Closeable {
     }
 
     public ZipEntry getEntry(String name) {
-            if (name == null)
-               throw new NullPointerException("name");
-            if (raf == null)
-               throw new IllegalStateException("zip file closed");
+        if (name == null)
+            throw new NullPointerException("name");
+        if (raf == null)
+            throw new IllegalStateException("zip file closed");
         return entries.get(name);
     }
 
-    public InputStream getInputStream(ZipEntry ze) throws IOException {        
+    public InputStream getInputStream(ZipEntry ze) throws IOException {
         InputStream in = new ZipFileInputStream(this, ze);
         switch (ze.method) {
             case STORED:

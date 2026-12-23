@@ -202,15 +202,15 @@ public abstract class Graphics {
 
     public abstract void fillPolygon(int color, Point[] points);
 
+    public void drawChar(char c, Font font, int color, Point p) {
+        drawChar(c, font, color, p.x, p.y);
+    }
+
     public void drawString(String str, Font font, int color, Point p) {
         drawString(str, font, color, p.x, p.y);
     }
 
-    public static native Size measureString(String str, Font font);
-
-    public static native int measureStringWidth(String str, Font font);
-
-    public static native int measureStringHeight(String str, Font font);
+    public abstract void drawChar(char c, Font font, int color, int x, int y);
 
     public abstract void drawString(String str, Font font, int color, int x, int y);
 
