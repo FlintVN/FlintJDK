@@ -91,8 +91,14 @@ public class Socket implements Closeable {
     }
 
     public void connect(SocketAddress endpoint) throws IOException {
+        connect(endpoint, 0);
+    }
+
+    public void connect(SocketAddress endpoint, int timeout) throws IOException {
         if (endpoint == null)
             throw new IllegalArgumentException("connect: The address can't be null");
+        if (timeout < 0)
+            throw new IllegalArgumentException("connect: timeout cannot be negative");
         if (isClosed())
             throw new SocketException("Socket is closed");
         if (isConnected())
@@ -100,17 +106,11 @@ public class Socket implements Closeable {
         if (!(endpoint instanceof InetSocketAddress))
             throw new IllegalArgumentException("Unsupported address type");
 
-        InetSocketAddress epoint = (InetSocketAddress)endpoint;
-        InetAddress addr = epoint.getAddress();
-        int port = epoint.getPort();
-        checkAddress(addr, "connect");
+        checkAddress(((InetSocketAddress)endpoint).getAddress(), "connect");
 
         if (!created)
             createImpl();
-        if (epoint.isUnresolved())
-            impl.connect(addr.getHostName(), port);
-        else
-            impl.connect(addr, port);
+        impl.connect(endpoint, timeout);
 
         connected = true;
         bound = true;

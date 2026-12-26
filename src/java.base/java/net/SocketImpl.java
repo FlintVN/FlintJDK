@@ -21,6 +21,14 @@ public abstract class SocketImpl implements SocketOptions {
 
     protected abstract void connect(InetAddress address, int port) throws IOException;
 
+    protected void connect(SocketAddress endpoint, int timeout) throws IOException {
+        InetSocketAddress address = (InetSocketAddress)endpoint;
+        if (address.isUnresolved())
+            connect(address.getHostString(), address.getPort());
+        else
+            connect(address.getAddress(), address.getPort());
+    }
+
     protected abstract void bind(InetAddress host, int port) throws IOException;
 
     protected abstract void listen(int backlog) throws IOException;
