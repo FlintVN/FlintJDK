@@ -24,6 +24,8 @@ public final class TlsSocket implements Closeable {
     public static final int SESSION_NOT_AFTER      = 8;
     public static final int SESSION_INFO_LENGTH    = 9;
 
+    private static byte[] caBundle;
+
     private volatile long handle;
     private final int readTimeout;
     private final InputStream input;
@@ -64,16 +66,19 @@ public final class TlsSocket implements Closeable {
         this.output = new TlsOutputStream();
     }
 
-    private static byte[] loadCaBundle() throws IOException {
-        try (FileInputStream in = new FileInputStream("/sys/certs/ca.pem")) {
+    private static synchronized byte[] loadCaBundle() throws IOException {
+        if (caBundle != null)
+            return caBundle;
+        try (FileInputStream in = new FileInputStream("/sys/certs/ca.bundle")) {
             long size = in.length();
             if (size <= 0 || size > MAX_CA_SIZE)
                 throw new IOException("Invalid CA bundle size");
             int len = (int)size;
-            byte[] pem = new byte[len + 1];
-            if (in.readNBytes(pem, 0, len) != len || in.read() != -1)
+            byte[] data = new byte[len];
+            if (in.readNBytes(data, 0, len) != len || in.read() != -1)
                 throw new IOException("CA bundle size changed while reading");
-            return pem;
+            caBundle = data;
+            return data;
         }
     }
 
@@ -191,7 +196,7 @@ public final class TlsSocket implements Closeable {
         }
     }
 
-    private static native long open(String host, int port, byte[] caPem, int timeout) throws IOException;
+    private static native long open(String host, int port, byte[] caBundle, int timeout) throws IOException;
     private static native int read(long handle, byte[] bytes, int offset, int length) throws IOException;
     private static native void write(long handle, byte[] bytes, int offset, int length) throws IOException;
     private static native String[] sessionInfo(long handle) throws IOException;
