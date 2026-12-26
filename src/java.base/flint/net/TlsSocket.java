@@ -1,6 +1,7 @@
 package flint.net;
 
 import java.io.Closeable;
+import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InterruptedIOException;
@@ -9,6 +10,7 @@ import java.net.SocketException;
 import java.net.SocketTimeoutException;
 
 public final class TlsSocket implements Closeable {
+    private static final int MAX_CA_SIZE = 256 * 1024;
     private static final int MAX_PACKET = 16384;
 
     public static final int SESSION_PROTOCOL       = 0;
@@ -22,7 +24,7 @@ public final class TlsSocket implements Closeable {
     public static final int SESSION_NOT_AFTER      = 8;
     public static final int SESSION_INFO_LENGTH    = 9;
 
-    private volatile int handle;
+    private volatile long handle;
     private final int readTimeout;
     private final InputStream input;
     private final OutputStream output;
@@ -48,9 +50,9 @@ public final class TlsSocket implements Closeable {
             throw new IllegalArgumentException("timeout can not be negative");
 
         this.readTimeout = readTimeout;
-        int h;
+        long h;
         try {
-            h = open(host, port, urlConnection && connectTimeout == 0 ? -1 : connectTimeout);
+            h = open(host, port, loadCaBundle(), urlConnection && connectTimeout == 0 ? -1 : connectTimeout);
         }
         catch (LinkageError e) {
             throw new IOException("Authenticated TLS is unavailable in this firmware");
@@ -60,6 +62,19 @@ public final class TlsSocket implements Closeable {
         this.handle = h;
         this.input = new TlsInputStream();
         this.output = new TlsOutputStream();
+    }
+
+    private static byte[] loadCaBundle() throws IOException {
+        try (FileInputStream in = new FileInputStream("/sys/certs/ca.pem")) {
+            long size = in.length();
+            if (size <= 0 || size > MAX_CA_SIZE)
+                throw new IOException("Invalid CA bundle size");
+            int len = (int)size;
+            byte[] pem = new byte[len + 1];
+            if (in.readNBytes(pem, 0, len) != len || in.read() != -1)
+                throw new IOException("CA bundle size changed while reading");
+            return pem;
+        }
     }
 
     public InputStream getInputStream() throws IOException {
@@ -85,14 +100,14 @@ public final class TlsSocket implements Closeable {
     }
 
     public synchronized void close() {
-        int h = handle;
+        long h = handle;
         handle = 0;
         if (h != 0)
             close(h);
     }
 
-    private int active() throws IOException {
-        int h = handle;
+    private long active() throws IOException {
+        long h = handle;
         if (h == 0)
             throw new SocketException("TLS connection is closed");
         return h;
@@ -176,9 +191,9 @@ public final class TlsSocket implements Closeable {
         }
     }
 
-    private static native int open(String host, int port, int timeout) throws IOException;
-    private static native int read(int handle, byte[] bytes, int offset, int length) throws IOException;
-    private static native void write(int handle, byte[] bytes, int offset, int length) throws IOException;
-    private static native String[] sessionInfo(int handle) throws IOException;
-    private static native void close(int handle);
+    private static native long open(String host, int port, byte[] caPem, int timeout) throws IOException;
+    private static native int read(long handle, byte[] bytes, int offset, int length) throws IOException;
+    private static native void write(long handle, byte[] bytes, int offset, int length) throws IOException;
+    private static native String[] sessionInfo(long handle) throws IOException;
+    private static native void close(long handle);
 }
