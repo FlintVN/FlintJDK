@@ -66,7 +66,13 @@ public final class TlsSocket implements Closeable {
         this.output = new TlsOutputStream();
     }
 
-    private static synchronized byte[] loadCaBundle() throws IOException {
+    private static byte[] loadCaBundle() throws IOException {
+        if (caBundle != null)
+            return caBundle;
+        return loadCaBundle0();
+    }
+
+    private static synchronized byte[] loadCaBundle0() throws IOException {
         if (caBundle != null)
             return caBundle;
         try (FileInputStream in = new FileInputStream("/sys/certs/ca.bundle")) {

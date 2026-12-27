@@ -202,7 +202,6 @@ public class FlintSocketImpl extends SocketImpl {
 
     private native void socketCreate() throws IOException;
     private native void socketConnect(InetAddress address, int port) throws IOException;
-
     private native void socketConnect(InetAddress address, int port, int timeout) throws IOException;
     private native void socketBind(InetAddress address, int port) throws IOException;
     private native void socketListen(int count) throws IOException;
