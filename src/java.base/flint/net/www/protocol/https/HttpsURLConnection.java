@@ -14,6 +14,7 @@ public class HttpsURLConnection extends HttpURLConnection {
     private TlsSocket tlsSocket;
     private boolean captureSessionInfo;
     private SessionInfo sessionInfo;
+    private String[] sessionFields;
 
     public static final class SessionInfo {
         public final String protocolVersion;
@@ -62,7 +63,14 @@ public class HttpsURLConnection extends HttpURLConnection {
 
     @Override
     protected boolean canFollowRedirect(URL target) {
-        return super.canFollowRedirect(target) && url.getHost().equalsIgnoreCase(target.getHost()) && effectivePort(target) == effectivePort(url);
+        if (!super.canFollowRedirect(target) || effectivePort(target) != effectivePort(url))
+            return false;
+        try {
+            return asciiHost(url).equalsIgnoreCase(asciiHost(target));
+        }
+        catch (ProtocolException e) {
+            return false;
+        }
     }
 
     private static int effectivePort(URL url) {
@@ -72,21 +80,24 @@ public class HttpsURLConnection extends HttpURLConnection {
 
     @Override
     protected void openSocket() throws IOException {
-        String targetHost = url.getHost();
-        if (targetHost == null || targetHost.isEmpty())
-            throw new ProtocolException("Invalid host in URL: " + url);
-        int targetPort = url.getPort();
-        if (targetPort == -1)
-            targetPort = url.getDefaultPort();
+        String targetHost = asciiHost(url);
+        if (targetHost.charAt(0) == '[' && targetHost.charAt(targetHost.length() - 1) == ']')
+            targetHost = targetHost.substring(1, targetHost.length() - 1);
+        int targetPort = effectivePort(url);
+        if (targetPort <= 0 || targetPort > 65535)
+            throw new ProtocolException("Invalid port in URL: " + url);
 
         if (usingProxy())
             throw new ProtocolException("Authenticated HTTPS does not support HTTP CONNECT proxies");
         sessionInfo = null;
-        tlsSocket = new TlsSocket(targetHost, targetPort, getConnectTimeout(), getReadTimeout());
+        sessionFields = null;
+        tlsSocket = TlsSocket.forUrlConnection(targetHost, targetPort, getConnectTimeout(), getReadTimeout());
+        String[] fields = tlsSocket.getSessionInfo();
         if (captureSessionInfo)
-            sessionInfo = new SessionInfo(tlsSocket.getSessionInfo());
+            sessionInfo = new SessionInfo(fields);
         socketIn = new BufferedInputStream(tlsSocket.getInputStream());
         socketOut = new BufferedOutputStream(tlsSocket.getOutputStream());
+        sessionFields = fields;
     }
 
     public synchronized void enableSessionInfo() {
@@ -96,22 +107,26 @@ public class HttpsURLConnection extends HttpURLConnection {
     public synchronized SessionInfo getSessionInfo() throws IOException {
         if (sessionInfo == null) {
             connect();
-            if (sessionInfo == null && tlsSocket != null)
-                sessionInfo = new SessionInfo(tlsSocket.getSessionInfo());
-            if (sessionInfo == null)
-                throw new IOException("TLS session information is unavailable");
+            if (sessionInfo == null) {
+                if (sessionFields == null)
+                    throw new IOException("TLS session information is unavailable");
+                sessionInfo = new SessionInfo(sessionFields);
+            }
         }
         return sessionInfo;
     }
 
     public synchronized String getCipherSuite() {
-        return sessionInfo == null ? null : sessionInfo.cipherSuite;
+        if (sessionFields == null)
+            throw new IllegalStateException("HTTPS connection has not been established");
+        return sessionFields[TlsSocket.SESSION_CIPHER_SUITE];
     }
 
     @Override
     public synchronized void disconnect() {
         super.disconnect();
         sessionInfo = null;
+        sessionFields = null;
     }
 
     @Override
