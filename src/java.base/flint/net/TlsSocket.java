@@ -1,11 +1,11 @@
 package flint.net;
 
 import java.io.Closeable;
-import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.InterruptedIOException;
 import java.io.OutputStream;
+import java.io.FileInputStream;
+import java.io.InterruptedIOException;
 import java.net.SocketException;
 import java.net.SocketTimeoutException;
 
@@ -13,16 +13,16 @@ public final class TlsSocket implements Closeable {
     private static final int MAX_CA_SIZE = 256 * 1024;
     private static final int MAX_PACKET = 16384;
 
-    public static final int SESSION_PROTOCOL       = 0;
-    public static final int SESSION_CIPHER_SUITE   = 1;
-    public static final int SESSION_SUBJECT        = 2;
-    public static final int SESSION_ISSUER         = 3;
-    public static final int SESSION_CERT_VERSION   = 4;
-    public static final int SESSION_SIG_ALGORITHM  = 5;
-    public static final int SESSION_SERIAL_NUMBER  = 6;
-    public static final int SESSION_NOT_BEFORE     = 7;
-    public static final int SESSION_NOT_AFTER      = 8;
-    public static final int SESSION_INFO_LENGTH    = 9;
+    public static final int SESSION_PROTOCOL = 0;
+    public static final int SESSION_CIPHER_SUITE = 1;
+    public static final int SESSION_SUBJECT = 2;
+    public static final int SESSION_ISSUER = 3;
+    public static final int SESSION_CERT_VERSION = 4;
+    public static final int SESSION_SIG_ALGORITHM = 5;
+    public static final int SESSION_SERIAL_NUMBER = 6;
+    public static final int SESSION_NOT_BEFORE = 7;
+    public static final int SESSION_NOT_AFTER = 8;
+    public static final int SESSION_INFO_LENGTH = 9;
 
     private static byte[] caBundle;
 
@@ -35,13 +35,11 @@ public final class TlsSocket implements Closeable {
         this(host, port, connectTimeout, readTimeout, false);
     }
 
-    public static TlsSocket forUrlConnection(String host, int port, int connectTimeout, int readTimeout)
-            throws IOException {
+    public static TlsSocket forUrlConnection(String host, int port, int connectTimeout, int readTimeout) throws IOException {
         return new TlsSocket(host, port, connectTimeout, readTimeout, true);
     }
 
-    private TlsSocket(String host, int port, int connectTimeout, int readTimeout, boolean urlConnection)
-            throws IOException {
+    private TlsSocket(String host, int port, int connectTimeout, int readTimeout, boolean urlConnection) throws IOException {
         if (host == null)
             throw new NullPointerException("host");
         if (host.isEmpty())
@@ -89,12 +87,12 @@ public final class TlsSocket implements Closeable {
     }
 
     public InputStream getInputStream() throws IOException {
-        active();
+        checkOpen();
         return input;
     }
 
     public OutputStream getOutputStream() throws IOException {
-        active();
+        checkOpen();
         return output;
     }
 
@@ -103,25 +101,12 @@ public final class TlsSocket implements Closeable {
     }
 
     public boolean isClosed() {
-        return handle == 0;
+        return handle == -1;
     }
 
-    public String[] getSessionInfo() throws IOException {
-        return sessionInfo(active());
-    }
-
-    public synchronized void close() {
-        long h = handle;
-        handle = 0;
-        if (h != 0)
-            close(h);
-    }
-
-    private long active() throws IOException {
-        long h = handle;
-        if (h == 0)
+    private void checkOpen() throws IOException {
+        if (handle == -1)
             throw new SocketException("TLS connection is closed");
-        return h;
     }
 
     private static void checkBounds(byte[] b, int off, int len) {
@@ -133,15 +118,16 @@ public final class TlsSocket implements Closeable {
 
     private int readSome(byte[] b, int off, int len) throws IOException {
         checkBounds(b, off, len);
-        active();
-        if (len == 0)
+        if (len == 0) {
+            checkOpen();
             return 0;
+        }
         if (len > MAX_PACKET)
             len = MAX_PACKET;
 
         long start = (readTimeout > 0) ? System.nanoTime() : 0;
         for (;;) {
-            int n = read(active(), b, off, len);
+            int n = read(b, off, len);
             if (n > 0)
                 return n;
             if (n < 0)
@@ -156,10 +142,10 @@ public final class TlsSocket implements Closeable {
 
     private void writeAll(byte[] b, int off, int len) throws IOException {
         checkBounds(b, off, len);
-        active();
+        checkOpen();
         while (len > 0) {
             int n = (len > MAX_PACKET) ? MAX_PACKET : len;
-            write(active(), b, off, n);
+            write(b, off, n);
             off += n;
             len -= n;
         }
@@ -203,8 +189,8 @@ public final class TlsSocket implements Closeable {
     }
 
     private static native long open(String host, int port, byte[] caBundle, int timeout) throws IOException;
-    private static native int read(long handle, byte[] bytes, int offset, int length) throws IOException;
-    private static native void write(long handle, byte[] bytes, int offset, int length) throws IOException;
-    private static native String[] sessionInfo(long handle) throws IOException;
-    private static native void close(long handle);
+    private synchronized native int read(byte[] bytes, int offset, int length) throws IOException;
+    private synchronized native void write(byte[] bytes, int offset, int length) throws IOException;
+    public synchronized native String[] getSessionInfo() throws IOException;
+    public synchronized native void close();
 }
