@@ -64,5 +64,7 @@ class FlintSocketInputStream extends FileInputStream {
         impl.close();
     }
 
-    protected void finalize() {}
+    protected void finalize() {
+
+    }
 }

@@ -169,7 +169,7 @@ public class FlintSocketImpl extends SocketImpl {
     }
 
     @Override
-    protected void close() throws IOException {
+    protected synchronized void close() throws IOException {
         if (fd != null) {
             socketClose();
             fd = null;
