@@ -1,7 +1,5 @@
 package flint.drawing;
 
-import java.io.InputStream;
-
 public final class ImageDecoder {
     private ImageDecoder() {
 

@@ -70,10 +70,7 @@ public abstract class Image {
     public static Image create(Image src) {
         if (src == null)
             throw new NullPointerException("Image src cannot be null");
-        Image img = Graphics.getGraphicsFactory().createImage(src.width, src.height);
-        System.arraycopy(src.data, 0, img.data, 0, src.data.length);
-        img.hasAlpha = src.hasAlpha;
-        return img;
+        return Graphics.getGraphicsFactory().createImage(src, 0, 0, src.width, src.height, TRANS_NONE);
     }
 
     public static Image create(Image src, boolean mutable) {

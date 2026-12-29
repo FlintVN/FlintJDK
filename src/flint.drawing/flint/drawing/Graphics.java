@@ -14,15 +14,12 @@ public abstract class Graphics {
     protected int clipWidth;
     protected int clipHeight;
 
-    protected byte[] data;
-
     @SuppressWarnings("this-escape")
-    protected Graphics(int width, int height, byte[] data) {
+    protected Graphics(int width, int height) {
         this.x = 0;
         this.y = 0;
         this.width = width;
         this.height = height;
-        this.data = data;
         setClip(0, 0, width, height);
     }
 
@@ -32,9 +29,14 @@ public abstract class Graphics {
         Graphics.factory = factory;
     }
 
-    public static Graphics create(int width, int height, byte[] buff) {
+    public static Graphics create(int width, int height) {
         ensureFactoryNotNull();
-        return factory.createGraphic(width, height, buff);
+        return factory.createGraphic(width, height, (Object[])null);
+    }
+
+    public static Graphics create(int width, int height, Object... args) {
+        ensureFactoryNotNull();
+        return factory.createGraphic(width, height, args);
     }
 
     public static Graphics create(Image img) {

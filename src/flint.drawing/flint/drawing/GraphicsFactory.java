@@ -1,9 +1,7 @@
 package flint.drawing;
 
-import java.io.InputStream;
-
 public interface GraphicsFactory {
-    Graphics createGraphic(int width, int height, byte[] buff);
+    Graphics createGraphic(int width, int height, Object... args);
 
     Image createImage(int width, int height);
 

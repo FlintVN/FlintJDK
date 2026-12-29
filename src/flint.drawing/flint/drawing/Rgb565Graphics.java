@@ -1,12 +1,15 @@
 package flint.drawing;
 
-import java.io.InputStream;
-
 public class Rgb565Graphics extends Graphics {
     private static GraphicsFactory factory;
 
+    private byte[] data;
+
     private Rgb565Graphics(int width, int height, byte[] buff) {
-        super(width, height, buff);
+        super(width, height);
+        if (buff == null)
+            throw new NullPointerException("buff cannot be null");
+        this.data = buff;
         if ((width * height * 2) > buff.length)
             throw new IllegalArgumentException("The buffer is not large enough to create graphics of the specified size");
     }
@@ -86,8 +89,8 @@ public class Rgb565Graphics extends Graphics {
         }
 
         @Override
-        public Graphics createGraphic(int width, int height, byte[] buff) {
-            return new Rgb565Graphics(width, height, buff);
+        public Graphics createGraphic(int width, int height, Object... args) {
+            return new Rgb565Graphics(width, height, (byte[])args[0]);
         }
 
         @Override
