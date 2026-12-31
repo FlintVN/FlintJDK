@@ -3,24 +3,6 @@ package java.lang;
 import jdk.internal.vm.annotation.IntrinsicCandidate;
 
 final class StringLatin1 {
-    public static char charAt(byte[] value, int index) {
-        return (char)(value[index] & 0xFF);
-    }
-
-    @IntrinsicCandidate
-    public static int indexOf(byte[] value, int ch, int fromIndex) {
-        if (ch > 255)
-            return -1;
-        byte c = (byte)ch;
-        if (fromIndex < 0)
-            fromIndex = 0;
-        for (int i = fromIndex; i < value.length; i++) {
-            if (c == value[i])
-                return i;
-        }
-        return -1;
-    }
-
     @IntrinsicCandidate
     public static int indexOf(byte[] value, byte[] str, int fromIndex) {
         if (str.length == 0)
@@ -39,19 +21,6 @@ final class StringLatin1 {
                 if (j == end)
                     return i;
             }
-        }
-        return -1;
-    }
-
-    public static int lastIndexOf(byte[] value, int ch, int fromIndex) {
-        if (ch > 255)
-            return -1;
-        byte c = (byte)ch;
-        if (fromIndex >= value.length)
-            fromIndex = value.length - 1;
-        for (int i = fromIndex; i >= 0; i--) {
-            if (c == value[i])
-                return i;
         }
         return -1;
     }
@@ -162,13 +131,6 @@ final class StringLatin1 {
         return ret;
     }
 
-    private static byte toLowerCase(byte ch) {
-        int c = ch & 0xFF;
-        if ((('A' <= c) && (c <= 'Z')) || (('À' <= c) && (c <= 'Ö')) || (c == 'Ø'))
-            return (byte)(c + 32);
-        return ch;
-    }
-
     public static String toLowerCase(byte[] value) {
         int i;
         int length = value.length;
@@ -227,14 +189,6 @@ final class StringLatin1 {
         return ((st > 0) || (len < value.length)) ? new String(value, st, len - st, (byte)0) : null;
     }
 
-    public static char[] toChars(byte[] value) {
-        int len = value.length;
-        char[] ret = new char[len];
-        for (int i = 0; i < len; i++)
-            ret[i] = (char)(value[i] & 0xFF);
-        return ret;
-    }
-
     public static void getChars(byte[] value, int srcBegin, int srcEnd, char[] dst, int dstBegin) {
         if (srcBegin < srcEnd) {
             int length = value.length;
@@ -245,129 +199,5 @@ final class StringLatin1 {
         }
         for (int i = srcBegin; i < srcEnd; i++)
             dst[dstBegin++] = (char)(value[i] & 0xFF);
-    }
-
-    @IntrinsicCandidate
-    public static int compareTo(byte[] value, byte[] other) {
-        int lim = Math.min(value.length, other.length);
-        for (int i = 0; i < lim; i++) {
-            if (value[i] != other[i])
-                return (value[i] & 0xFF) - (other[i] & 0xFF);
-        }
-        return value.length - other.length;
-    }
-
-    @IntrinsicCandidate
-    public static int compareToUTF16(byte[] value, byte[] other) {
-        int lim = Math.min(value.length, other.length >> 1);
-        for (int i = 0; i < lim; i++) {
-            char c1 = (char)(value[i] & 0xFF);
-            char c2 = StringUTF16.charAt(other, i);
-            if (c1 != c2)
-                return c1 - c2;
-        }
-        return value.length - (other.length >> 1);
-    }
-
-    public static int compareToCI(byte[] value, byte[] other) {
-        int len1 = value.length;
-        int len2 = other.length;
-        int lim = Math.min(len1, len2);
-        for (int k = 0; k < lim; k++) {
-            if (value[k] != other[k]) {
-                char c1 = Character.toUpperCase((char)(value[k] & 0xFF));
-                char c2 = Character.toUpperCase((char)(other[k] & 0xFF));
-                if (c1 != c2) {
-                    c1 = Character.toLowerCase(c1);
-                    c2 = Character.toLowerCase(c2);
-                    if (c1 != c2)
-                        return c1 - c2;
-                }
-            }
-        }
-        return len1 - len2;
-    }
-
-    public static int compareToCI_UTF16(byte[] value, byte[] other) {
-        int len1 = value.length;
-        int len2 = other.length >> 1;
-        int lim = Math.min(len1, len2);
-        for (int k = 0; k < lim; k++) {
-            char c1 = (char)(value[k] & 0xFF);
-            char c2 = StringUTF16.charAt(other, k);
-            if (c1 != c2) {
-                c1 = Character.toUpperCase(c1);
-                c2 = Character.toUpperCase(c2);
-                if (c1 != c2) {
-                    c1 = Character.toLowerCase(c1);
-                    c2 = Character.toLowerCase(c2);
-                    if (c1 != c2)
-                        return c1 - c2;
-                }
-            }
-        }
-        return len1 - len2;
-    }
-
-    public static boolean regionMatchesCI(byte[] value, int toffset, byte[] other, int ooffset, int len) {
-        int last = toffset + len;
-        while (toffset < last) {
-            byte b1 = value[toffset++];
-            byte b2 = other[ooffset++];
-            if (b1 == b2)
-                continue;
-            char c1 = Character.toUpperCase((char)(b1 & 0xFF));
-            char c2 = Character.toUpperCase((char)(b2 & 0xFF));
-            if (c1 == c2)
-                continue;
-            if (Character.toLowerCase(c1) == Character.toLowerCase(c2))
-                continue;
-            return false;
-        }
-        return true;
-    }
-
-    public static boolean regionMatchesCI_UTF16(byte[] value, int toffset, byte[] other, int ooffset, int len) {
-        int last = toffset + len;
-        while (toffset < last) {
-            char c1 = (char)(value[toffset++] & 0xff);
-            char c2 = StringUTF16.charAt(other, ooffset++);
-            if (c1 == c2)
-                continue;
-            c1 = Character.toUpperCase(c1);
-            c2 = Character.toUpperCase(c2);
-            if (c1 == c2)
-                continue;
-            if (Character.toLowerCase(c1) == Character.toLowerCase(c2))
-                continue;
-            return false;
-        }
-        return true;
-    }
-
-    @IntrinsicCandidate
-    public static boolean equals(byte[] value, byte[] other) {
-        if (value.length != other.length)
-            return false;
-        for (int i = 0; i < value.length; i++) {
-            if (value[i] != other[i])
-                return false;
-        }
-        return true;
-    }
-
-    public static boolean equalsIgnoreCase(byte[] value, byte[] other) {
-        int len = value.length;
-        for (int i = 0; i < len; i++)
-            if (toLowerCase(value[i]) != toLowerCase(other[i]))
-                return false;
-        return true;
-    }
-
-    public static int hashCode(byte[] value) {
-        int h = 0;
-        for (byte v : value)
-            h = 31 * h + (v & 0xff);
-        return h;
     }
 }

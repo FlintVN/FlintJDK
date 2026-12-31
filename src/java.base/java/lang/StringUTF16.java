@@ -16,30 +16,6 @@ final class StringUTF16 {
         value[index + 1] = (byte)(c >>> 8);
     }
 
-    public static int codePointAt(byte[] value, int index, int end) {
-        char c1 = charAt(value, index);
-        if (Character.isHighSurrogate(c1) && ++index < end) {
-            char c2 = charAt(value, index);
-            if (Character.isLowSurrogate(c2))
-               return Character.toCodePoint(c1, c2);
-        }
-        return c1;
-    }
-
-    @IntrinsicCandidate
-    public static int indexOf(byte[] value, int ch, int fromIndex) {
-        if (ch > 65535)
-            return -1;
-        int len = value.length >>> 1;
-        if (fromIndex < 0)
-            fromIndex = 0;
-        for (int i = fromIndex; i < len; i++) {
-            if (ch == charAt(value, i))
-                return i;
-        }
-        return -1;
-    }
-
     @IntrinsicCandidate
     public static int indexOf(byte[] value, byte[] str, int fromIndex) {
         if (str.length == 0)
@@ -64,43 +40,6 @@ final class StringUTF16 {
         return -1;
     }
 
-    @IntrinsicCandidate
-    public static int indexOfLatin1(byte[] value, byte[] str, int fromIndex) {
-        if (str.length == 0)
-            return 0;
-        if (value.length == 0)
-            return -1;
-        int valueCount = value.length >>> 1;
-        int strCount = str.length;
-        char first = (char)str[0];
-        int max = (valueCount - strCount);
-        for (int i = fromIndex; i <= max; i++) {
-            if (charAt(value, i) != first)
-                while (++i <= max && charAt(value, i) != first);
-            if (i <= max) {
-                int j = i + 1;
-                int end = j + strCount - 1;
-                for (int k = 1; j < end && charAt(value, j) == (char)str[k]; j++, k++);
-                if (j == end)
-                    return i;
-            }
-        }
-        return -1;
-    }
-
-    public static int lastIndexOf(byte[] value, int ch, int fromIndex) {
-        if (ch > 65535)
-            return -1;
-        int len = value.length >>> 1;
-        if (fromIndex >= len)
-            fromIndex = len - 1;
-        for (int i = fromIndex; i >= 0; i--) {
-            if (ch == charAt(value, i))
-                return i;
-        }
-        return -1;
-    }
-
     public static int lastIndexOf(byte[] value, byte[] str, int fromIndex) {
         int valueCount = value.length >>> 1;
         int strCount = str.length >>> 1;
@@ -113,29 +52,6 @@ final class StringUTF16 {
                 boolean found = true;
                 for (int j = 1; j < strCount; j++) {
                     if (charAt(value, i + j) != charAt(str, j)) {
-                        found = false;
-                        break;
-                    }
-                }
-                if (found)
-                    return i;
-            }
-        }
-        return -1;
-    }
-
-    public static int lastIndexOfLatin1(byte[] value, byte[] str, int fromIndex) {
-        int valueCount = value.length >>> 1;
-        int strCount = str.length;
-        if (strCount == 0)
-            return Math.min(fromIndex, valueCount);
-        if (valueCount < strCount)
-            return -1;
-        for (int i = Math.min(fromIndex, valueCount - strCount); i >= 0; i--) {
-            if (charAt(value, i) == (str[0] & 0xFF)) {
-                boolean found = true;
-                for (int j = 1; j < strCount; j++) {
-                    if (charAt(value, i + j) != (str[j] & 0xFF)) {
                         found = false;
                         break;
                     }
@@ -313,16 +229,6 @@ final class StringUTF16 {
         return ((st > 0) || (len < (value.length >>> 1))) ? new String(value, (st << 1), (len - st) << 1, (byte)1) : null;
     }
 
-    public static char[] toChars(byte[] value) {
-        int len = value.length >> 1;
-        char[] ret = new char[len];
-        for (int i = 0; i < len; i++) {
-            char c = charAt(value, i);
-            ret[i] = c;
-        }
-        return ret;
-    }
-
     @IntrinsicCandidate
     public static void getChars(byte[] value, int srcBegin, int srcEnd, char[] dst, int dstBegin) {
         if (srcBegin < srcEnd) {
@@ -334,87 +240,5 @@ final class StringUTF16 {
         }
         for (int i = srcBegin; i < srcEnd; i++)
             dst[dstBegin++] = charAt(value, i);
-    }
-
-    @IntrinsicCandidate
-    public static int compareTo(byte[] value, byte[] other) {
-        int len1 = value.length >>> 1;
-        int len2 = other.length >>> 1;
-        int lim = Math.min(len1, len2);
-        for (int i = 0; i < lim; i++) {
-            char c1 = charAt(value, i);
-            char c2 = charAt(other, i);
-            if (c1 != c2)
-                return c1 - c2;
-        }
-        return len1 - len2;
-    }
-
-    @IntrinsicCandidate
-    public static int compareToLatin1(byte[] value, byte[] other) {
-        return -StringLatin1.compareToUTF16(other, value);
-    }
-
-    public static int compareToCI(byte[] value, byte[] other) {
-        int len1 = value.length >> 1;
-        int len2 = other.length >> 1;
-        int lim = Math.min(len1, len2);
-        for (int k = 0; k < lim; k++) {
-            char c1 = charAt(value, k);
-            char c2 = charAt(other, k);
-            if (c1 != c2) {
-                c1 = Character.toUpperCase(c1);
-                c2 = Character.toUpperCase(c2);
-                if (c1 != c2) {
-                    c1 = Character.toLowerCase(c1);
-                    c2 = Character.toLowerCase(c2);
-                    if (c1 != c2)
-                        return c1 - c2;
-                }
-            }
-        }
-        return len1 - len2;
-    }
-
-    public static int compareToCI_Latin1(byte[] value, byte[] other) {
-        return -StringLatin1.compareToCI_UTF16(other, value);
-    }
-
-    public static boolean regionMatchesCI(byte[] value, int toffset, byte[] other, int ooffset, int len) {
-        int last = toffset + len;
-        while (toffset < last) {
-            char c1 = charAt(value, toffset++);
-            char c2 = charAt(other, ooffset++);
-            if (c1 == c2)
-                continue;
-            c1 = Character.toUpperCase(c1);
-            c2 = Character.toUpperCase(c2);
-            if (c1 == c2)
-                continue;
-            if (Character.toLowerCase(c1) == Character.toLowerCase(c2))
-                continue;
-            return false;
-        }
-        return true;
-    }
-
-    public static boolean regionMatchesCI_Latin1(byte[] value, int toffset, byte[] other, int ooffset,int len) {
-        return StringLatin1.regionMatchesCI_UTF16(other, ooffset, value, toffset, len);
-    }
-
-    public static boolean equalsIgnoreCase(byte[] value, byte[] other) {
-        int len = value.length >>> 1;
-        for (int i = 0; i < len; i++)
-            if (Character.toLowerCase(charAt(value, i)) != Character.toLowerCase(charAt(other, i)))
-                return false;
-        return true;
-    }
-
-    public static int hashCode(byte[] value) {
-        int h = 0;
-        int length = value.length >> 1;
-        for (int i = 0; i < length; i++)
-            h = 31 * h + charAt(value, i);
-        return h;
     }
 }
