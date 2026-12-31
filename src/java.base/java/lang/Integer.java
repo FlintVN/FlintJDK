@@ -107,20 +107,7 @@ public final class Integer extends Number implements Comparable<Integer> {
         return index;
     }
 
-    static int stringSize(int x) {
-        int d = 1;
-        if (x >= 0) {
-            d = 0;
-            x = -x;
-        }
-        int p = -10;
-        for (int i = 1; i < 10; i++) {
-            if (x > p)
-                return i + d;
-            p = 10 * p;
-        }
-        return 10 + d;
-    }
+    static native int stringSize(int x);
 
     public static int parseInt(String s, int radix) throws NumberFormatException {
         if (s == null)
@@ -342,163 +329,43 @@ public final class Integer extends Number implements Comparable<Integer> {
         return compare(this.value, anotherInteger.value);
     }
 
-    public static int compare(int x, int y) {
-        return (x < y) ? -1 : ((x == y) ? 0 : 1);
-    }
+    public static native int compare(int x, int y);
 
-    public static int compareUnsigned(int x, int y) {
-        return compare(x + MIN_VALUE, y + MIN_VALUE);
-    }
+    public static native int compareUnsigned(int x, int y);
 
-    public static long toUnsignedLong(int x) {
-        return ((long)x) & 0xffffffffL;
-    }
+    public static native long toUnsignedLong(int x);
 
-    public static int divideUnsigned(int dividend, int divisor) {
-        return (int)(toUnsignedLong(dividend) / toUnsignedLong(divisor));
-    }
+    public static native int divideUnsigned(int dividend, int divisor);
 
-    public static int remainderUnsigned(int dividend, int divisor) {
-        return (int)(toUnsignedLong(dividend) % toUnsignedLong(divisor));
-    }
+    public static native int remainderUnsigned(int dividend, int divisor);
 
-    public static int highestOneBit(int i) {
-        return i & (MIN_VALUE >>> numberOfLeadingZeros(i));
-    }
+    public static native int highestOneBit(int i);
 
-    public static int lowestOneBit(int i) {
-        return i & -i;
-    }
+    public static native int lowestOneBit(int i);
 
-    public static int numberOfLeadingZeros(int i) {
-        if (i <= 0)
-            return i == 0 ? 32 : 0;
-        int n = 31;
-        if (i >= 1 << 16) { n -= 16; i >>>= 16; }
-        if (i >= 1 <<  8) { n -=  8; i >>>=  8; }
-        if (i >= 1 <<  4) { n -=  4; i >>>=  4; }
-        if (i >= 1 <<  2) { n -=  2; i >>>=  2; }
-        return n - (i >>> 1);
-    }
+    public static native int numberOfLeadingZeros(int i);
 
-    public static int numberOfTrailingZeros(int i) {
-        i = ~i & (i - 1);
-        if (i <= 0)
-            return i & 32;
-        int n = 1;
-        if (i > 1 << 16) { n += 16; i >>>= 16; }
-        if (i > 1 <<  8) { n +=  8; i >>>=  8; }
-        if (i > 1 <<  4) { n +=  4; i >>>=  4; }
-        if (i > 1 <<  2) { n +=  2; i >>>=  2; }
-        return n + (i >>> 1);
-    }
+    public static native int numberOfTrailingZeros(int i);
 
-    public static int bitCount(int i) {
-        i = i - ((i >>> 1) & 0x55555555);
-        i = (i & 0x33333333) + ((i >>> 2) & 0x33333333);
-        i = (i + (i >>> 4)) & 0x0f0f0f0f;
-        i = i + (i >>> 8);
-        i = i + (i >>> 16);
-        return i & 0x3f;
-    }
+    public static native int bitCount(int i);
 
-    public static int rotateLeft(int i, int distance) {
-        return (i << distance) | (i >>> -distance);
-    }
+    public static native int rotateLeft(int i, int distance);
 
-    public static int rotateRight(int i, int distance) {
-        return (i >>> distance) | (i << -distance);
-    }
+    public static native int rotateRight(int i, int distance);
 
-    public static int reverse(int i) {
-        i = (i & 0x55555555) << 1 | (i >>> 1) & 0x55555555;
-        i = (i & 0x33333333) << 2 | (i >>> 2) & 0x33333333;
-        i = (i & 0x0f0f0f0f) << 4 | (i >>> 4) & 0x0f0f0f0f;
+    public static native int reverse(int i);
 
-        return reverseBytes(i);
-    }
+    public static native int compress(int i, int mask);
 
-    public static int compress(int i, int mask) {
-        i = i & mask;
-        int maskCount = ~mask << 1;
+    public static native int expand(int i, int mask);
 
-        for (int j = 0; j < 5; j++) {
-            int maskPrefix = parallelSuffix(maskCount);
-            int maskMove = maskPrefix & mask;
-            mask = (mask ^ maskMove) | (maskMove >>> (1 << j));
-            int t = i & maskMove;
-            i = (i ^ t) | (t >>> (1 << j));
-            maskCount = maskCount & ~maskPrefix;
-        }
-        return i;
-    }
+    public static native int signum(int i);
 
-    public static int expand(int i, int mask) {
-        int originalMask = mask;
-        int maskCount = ~mask << 1;
-        int maskPrefix = parallelSuffix(maskCount);
-        int maskMove1 = maskPrefix & mask;
-        mask = (mask ^ maskMove1) | (maskMove1 >>> (1 << 0));
-        maskCount = maskCount & ~maskPrefix;
+    public static native int reverseBytes(int i);
 
-        maskPrefix = parallelSuffix(maskCount);
-        int maskMove2 = maskPrefix & mask;
-        mask = (mask ^ maskMove2) | (maskMove2 >>> (1 << 1));
-        maskCount = maskCount & ~maskPrefix;
+    public static native int sum(int a, int b);
 
-        maskPrefix = parallelSuffix(maskCount);
-        int maskMove3 = maskPrefix & mask;
-        mask = (mask ^ maskMove3) | (maskMove3 >>> (1 << 2));
-        maskCount = maskCount & ~maskPrefix;
+    public static native int max(int a, int b);
 
-        maskPrefix = parallelSuffix(maskCount);
-        int maskMove4 = maskPrefix & mask;
-        mask = (mask ^ maskMove4) | (maskMove4 >>> (1 << 3));
-        maskCount = maskCount & ~maskPrefix;
-
-        maskPrefix = parallelSuffix(maskCount);
-        int maskMove5 = maskPrefix & mask;
-
-        int t = i << (1 << 4);
-        i = (i & ~maskMove5) | (t & maskMove5);
-        t = i << (1 << 3);
-        i = (i & ~maskMove4) | (t & maskMove4);
-        t = i << (1 << 2);
-        i = (i & ~maskMove3) | (t & maskMove3);
-        t = i << (1 << 1);
-        i = (i & ~maskMove2) | (t & maskMove2);
-        t = i << (1 << 0);
-        i = (i & ~maskMove1) | (t & maskMove1);
-
-        return i & originalMask;
-    }
-
-    private static int parallelSuffix(int maskCount) {
-        int maskPrefix = maskCount ^ (maskCount << 1);
-        maskPrefix = maskPrefix ^ (maskPrefix << 2);
-        maskPrefix = maskPrefix ^ (maskPrefix << 4);
-        maskPrefix = maskPrefix ^ (maskPrefix << 8);
-        maskPrefix = maskPrefix ^ (maskPrefix << 16);
-        return maskPrefix;
-    }
-
-    public static int signum(int i) {
-        return (i >> 31) | (-i >>> 31);
-    }
-
-    public static int reverseBytes(int i) {
-        return (i << 24) | ((i & 0xff00) << 8) | ((i >>> 8) & 0xff00) | (i >>> 24);
-    }
-
-    public static int sum(int a, int b) {
-        return a + b;
-    }
-
-    public static int max(int a, int b) {
-        return (a > b) ? a : b;
-    }
-
-    public static int min(int a, int b) {
-        return (a < b) ? a : b;
-    }
+    public static native int min(int a, int b);
 }
