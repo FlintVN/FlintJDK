@@ -155,125 +155,37 @@ public class ArraysSupport {
     //     return result;
     // }
 
-    public static int mismatch(boolean[] a, boolean[] b, int length) {
-        for (int i = 0; i < length; i++) {
-            if (a[i] != b[i])
-                return i;
-        }
-        return -1;
-    }
+    public static native int mismatch(boolean[] a, boolean[] b, int length);
 
-    public static int mismatch(boolean[] a, int aFromIndex, boolean[] b, int bFromIndex, int length) {
-        for (int i = 0; i < length; i++) {
-            if (a[aFromIndex + i] != b[bFromIndex + i])
-                return i;
-        }
-        return -1;
-    }
+    public static native int mismatch(boolean[] a, int aFromIndex, boolean[] b, int bFromIndex, int length);
 
-    public static int mismatch(byte[] a, byte[] b, int length) {
-        for (int i = 0; i < length; i++) {
-            if (a[i] != b[i])
-                return i;
-        }
-        return -1;
-    }
+    public static native int mismatch(byte[] a, byte[] b, int length);
 
-    public static int mismatch(byte[] a, int aFromIndex, byte[] b, int bFromIndex, int length) {
-        for (int i = 0; i < length; i++) {
-            if (a[aFromIndex + i] != b[bFromIndex + i])
-                return i;
-        }
-        return -1;
-    }
+    public static native int mismatch(byte[] a, int aFromIndex, byte[] b, int bFromIndex, int length);
 
-    public static int mismatch(char[] a, char[] b, int length) {
-        for (int i = 0; i < length; i++) {
-            if (a[i] != b[i])
-                return i;
-        }
-        return -1;
-    }
+    public static native int mismatch(char[] a, char[] b, int length);
 
-    public static int mismatch(char[] a, int aFromIndex, char[] b, int bFromIndex, int length) {
-        for (int i = 0; i < length; i++) {
-            if (a[aFromIndex + i] != b[bFromIndex + i])
-                return i;
-        }
-        return -1;
-    }
+    public static native int mismatch(char[] a, int aFromIndex, char[] b, int bFromIndex, int length);
 
-    public static int mismatch(short[] a, short[] b, int length) {
-        for (int i = 0; i < length; i++) {
-            if (a[i] != b[i])
-                return i;
-        }
-        return -1;
-    }
+    public static native int mismatch(short[] a, short[] b, int length);
 
-    public static int mismatch(short[] a, int aFromIndex, short[] b, int bFromIndex, int length) {
-        for (int i = 0; i < length; i++) {
-            if (a[aFromIndex + i] != b[bFromIndex + i])
-                return i;
-        }
-        return -1;
-    }
+    public static native int mismatch(short[] a, int aFromIndex, short[] b, int bFromIndex, int length);
 
-    public static int mismatch(int[] a, int[] b, int length) {
-        for (int i = 0; i < length; i++) {
-            if (a[i] != b[i])
-                return i;
-        }
-        return -1;
-    }
+    public static native int mismatch(int[] a, int[] b, int length);
 
-    public static int mismatch(int[] a, int aFromIndex, int[] b, int bFromIndex, int length) {
-        for (int i = 0; i < length; i++) {
-            if (a[aFromIndex + i] != b[bFromIndex + i])
-                return i;
-        }
-        return -1;
-    }
+    public static native int mismatch(int[] a, int aFromIndex, int[] b, int bFromIndex, int length);
 
-    public static int mismatch(float[] a, float[] b, int length) {
-        return mismatch(a, 0, b, 0, length);
-    }
+    public static native int mismatch(float[] a, float[] b, int length);
 
-    public static int mismatch(float[] a, int aFromIndex, float[] b, int bFromIndex, int length) {
-        for (int i = 0; i < length; i++) {
-            if (a[aFromIndex + i] != b[bFromIndex + i])
-                return i;
-        }
-        return -1;
-    }
+    public static native int mismatch(float[] a, int aFromIndex, float[] b, int bFromIndex, int length);
 
-    public static int mismatch(long[] a, long[] b, int length) {
-        for (int i = 0; i < length; i++) {
-            if (a[i] != b[i])
-                return i;
-        }
-        return -1;
-    }
+    public static native int mismatch(long[] a, long[] b, int length);
 
-    public static int mismatch(long[] a, int aFromIndex, long[] b, int bFromIndex, int length) {
-        for (int i = 0; i < length; i++) {
-            if (a[aFromIndex + i] != b[bFromIndex + i])
-                return i;
-        }
-        return -1;
-    }
+    public static native int mismatch(long[] a, int aFromIndex, long[] b, int bFromIndex, int length);
 
-    public static int mismatch(double[] a, double[] b, int length) {
-        return mismatch(a, 0, b, 0, length);
-    }
+    public static native int mismatch(double[] a, double[] b, int length);
 
-    public static int mismatch(double[] a, int aFromIndex, double[] b, int bFromIndex, int length) {
-        for (int i = 0; i < length; i++) {
-            if (a[aFromIndex + i] != b[bFromIndex + i])
-                return i;
-        }
-        return -1;
-    }
+    public static native int mismatch(double[] a, int aFromIndex, double[] b, int bFromIndex, int length);
 
     public static final int SOFT_MAX_ARRAY_LENGTH = Integer.MAX_VALUE - 8;
 

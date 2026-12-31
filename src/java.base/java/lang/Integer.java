@@ -80,31 +80,10 @@ public final class Integer extends Number implements Comparable<Integer> {
         } while (charPos > 0);
     }
 
-    public static String toString(int i) {
-        int size = stringSize(i);
-        byte[] buf = new byte[size];
-        getChars(i, size, buf);
-        return new String(buf, (byte)0);
-    }
+    public static native String toString(int i);
 
     public static String toUnsignedString(int i) {
         return Long.toString(toUnsignedLong(i));
-    }
-
-    static int getChars(int i, int index, byte[] buf) {
-        boolean negative = (i < 0);
-        if (!negative)
-            i = -i;
-
-        do {
-            buf[--index] = (byte)(-(i % 10) + '0');
-            i /= 10;
-        } while (i < 0);
-
-        if (negative)
-            buf[--index] = '-';
-
-        return index;
     }
 
     static native int stringSize(int x);

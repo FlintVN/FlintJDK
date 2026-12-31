@@ -16,53 +16,6 @@ final class StringUTF16 {
         value[index + 1] = (byte)(c >>> 8);
     }
 
-    @IntrinsicCandidate
-    public static int indexOf(byte[] value, byte[] str, int fromIndex) {
-        if (str.length == 0)
-            return 0;
-        if (value.length == 0)
-            return -1;
-        int valueCount = value.length >>> 1;
-        int strCount = str.length >>> 1;
-        char first = charAt(str, 0);
-        int max = (valueCount - strCount);
-        for (int i = fromIndex; i <= max; i++) {
-            if (charAt(value, i) != first)
-                while (++i <= max && charAt(value, i) != first);
-            if (i <= max) {
-                int j = i + 1;
-                int end = j + strCount - 1;
-                for (int k = 1; j < end && charAt(value, j) == charAt(str, k); j++, k++);
-                if (j == end)
-                    return i;
-            }
-        }
-        return -1;
-    }
-
-    public static int lastIndexOf(byte[] value, byte[] str, int fromIndex) {
-        int valueCount = value.length >>> 1;
-        int strCount = str.length >>> 1;
-        if (strCount == 0)
-            return Math.min(fromIndex, valueCount);
-        if (valueCount < strCount)
-            return -1;
-        for (int i = Math.min(fromIndex, valueCount - strCount); i >= 0; i--) {
-            if (charAt(value, i) == charAt(str, 0)) {
-                boolean found = true;
-                for (int j = 1; j < strCount; j++) {
-                    if (charAt(value, i + j) != charAt(str, j)) {
-                        found = false;
-                        break;
-                    }
-                }
-                if (found)
-                    return i;
-            }
-        }
-        return -1;
-    }
-
     public static String replace(byte[] value, char oldChar, char newChar) {
         int i = 0;
         int len = value.length >>> 1;
@@ -227,18 +180,5 @@ final class StringUTF16 {
         while ((st < len) && (charAt(value, len - 1) <= ' '))
             len--;
         return ((st > 0) || (len < (value.length >>> 1))) ? new String(value, (st << 1), (len - st) << 1, (byte)1) : null;
-    }
-
-    @IntrinsicCandidate
-    public static void getChars(byte[] value, int srcBegin, int srcEnd, char[] dst, int dstBegin) {
-        if (srcBegin < srcEnd) {
-            int length = value.length >> 1;
-            if (srcBegin < 0)
-                throw new StringIndexOutOfBoundsException("Index " + srcBegin + " out of bounds for length " + length);
-            else if (srcEnd > length)
-                throw new StringIndexOutOfBoundsException("Last index " + srcEnd + " out of bounds for length" + length);
-        }
-        for (int i = srcBegin; i < srcEnd; i++)
-            dst[dstBegin++] = charAt(value, i);
     }
 }

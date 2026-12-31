@@ -91,14 +91,14 @@ public final class StringBuffer extends AbstractStringBuilder implements Compara
     @Override
     public synchronized StringBuffer append(int i) {
         toStringCache = null;
-        super.append(String.valueOf(i));
+        super.append(i);
         return this;
     }
 
     @Override
     public synchronized StringBuffer append(long l) {
         toStringCache = null;
-        super.append(String.valueOf(l));
+        super.append(l);
         return this;
     }
 

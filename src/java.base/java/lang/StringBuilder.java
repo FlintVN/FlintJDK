@@ -73,13 +73,13 @@ public final class StringBuilder extends AbstractStringBuilder implements Compar
 
     @Override
     public StringBuilder append(int i) {
-        super.append(String.valueOf(i));
+        super.append(i);
         return this;
     }
 
     @Override
     public StringBuilder append(long l) {
-        super.append(String.valueOf(l));
+        super.append(l);
         return this;
     }
 

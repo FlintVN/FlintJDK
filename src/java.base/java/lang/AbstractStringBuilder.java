@@ -77,11 +77,7 @@ abstract sealed class AbstractStringBuilder implements Appendable, CharSequence 
         return append(String.valueOf(obj));
     }
 
-    public AbstractStringBuilder append(String str) {
-        if (str == null)
-            return appendNull();
-        return append(str, 0, str.length());
-    }
+    public native AbstractStringBuilder append(String str);
 
     public AbstractStringBuilder append(StringBuffer sb) {
         if (sb == null)
@@ -164,75 +160,18 @@ abstract sealed class AbstractStringBuilder implements Appendable, CharSequence 
         return append(str, 0, str.length);
     }
 
-    public AbstractStringBuilder append(char[] str, int offset, int len) {
-        int count = this.count;
-        byte[] val;
-        int i = 0;
-        if (coder == String.LATIN1) {
-            ensureCapacityInternal(count + len);
-            val = this.value;
-            for (; i < len; i++) {
-                char c = str[i + offset];
-                if (c < 256)
-                    val[count++] = (byte)c;
-                else if (count != 0) {
-                    inflate();
-                    break;
-                }
-                else {
-                    coder = 1;
-                    ensureCapacityInternal(count + len);
-                    break;
-                }
-            }
-        }
-        else
-            ensureCapacityInternal(count + len);
-        if (i < len) {
-            val = this.value;
-            for (; i < len; i++) {
-                char c = str[i + offset];
-                int index = count << 1;
-                val[index] = (byte)c;
-                val[index + 1] = (byte)(c >>> 8);
-                count++;
-            }
-        }
-        this.count = count;
-        return this;
-    }
+    public native AbstractStringBuilder append(char[] str, int offset, int len);
 
     public AbstractStringBuilder append(boolean b) {
         return append(String.valueOf(b));
     }
 
     @Override
-    public AbstractStringBuilder append(char c) {
-        if ((coder == String.LATIN1) && (c < 256)) {
-            ensureCapacityInternal(count + 1);
-            value[count++] = (byte)c;
-        }
-        else {
-            if (count != 0)
-                inflate();
-            else
-                coder = 1;
-            ensureCapacityInternal(count + 1);
-            int index = count << 1;
-            value[index] = (byte)c;
-            value[index + 1] = (byte)(c >>> 8);
-            count++;
-        }
-        return this;
-    }
+    public native AbstractStringBuilder append(char c);
 
-    public AbstractStringBuilder append(int i) {
-        return append(String.valueOf(i));
-    }
+    public native AbstractStringBuilder append(int i);
 
-    public AbstractStringBuilder append(long l) {
-        return append(String.valueOf(l));
-    }
+    public native AbstractStringBuilder append(long l);
 
     public AbstractStringBuilder append(float f) {
         try {
@@ -278,32 +217,9 @@ abstract sealed class AbstractStringBuilder implements Appendable, CharSequence 
         return this;
     }
 
-    int compareTo(AbstractStringBuilder another) {
-        if (this == another)
-            return 0;
+    native int compareTo(AbstractStringBuilder another);
 
-        int lim = Math.min(count, another.count);
-        for (int i = 0; i < lim; i++) {
-            char c1 = charAt(i);
-            char c2 = another.charAt(i);
-            if (c1 != c2)
-                return c1 - c2;
-        }
-        return count - another.count;
-    }
-
-    private void inflate() {
-        if (this.coder == String.UTF16)
-            return;
-        int count = this.count;
-        byte[] value = this.value;
-        int length = value.length;
-        byte[] buf = new byte[length << 1];
-        for (int i = 0; i < count; i++)
-            buf[i << 1] = value[i];
-        this.value = buf;
-        this.coder = 1;
-    }
+    private native void inflate();
 
     public void trimToSize() {
         int length = count << coder;
@@ -336,11 +252,7 @@ abstract sealed class AbstractStringBuilder implements Appendable, CharSequence 
     }
 
     @Override
-    public char charAt(int index) {
-        if (coder == String.LATIN1)
-            return (char)(value[index] & 0xFF);
-        return StringUTF16.charAt(value, index);
-    }
+    public native char charAt(int index);
 
     public AbstractStringBuilder delete(int start, int end) {
         int count = this.count;
@@ -388,29 +300,7 @@ abstract sealed class AbstractStringBuilder implements Appendable, CharSequence 
         return substring(start, end);
     }
 
-    public String substring(int start, int end) {
-        byte[] val = value;
-        if (coder == String.LATIN1) {
-            if ((start == 0) && (end == val.length))
-                val = val.clone();
-            return new String(val, start, end - start, (byte)0);
-        }
-        boolean isLatin1 = maybeLatin1;
-        for (int i = start; i < end && isLatin1; i++) {
-            int index = i << 1;
-            if (val[index + 1] != 0)
-                isLatin1 = false;
-        }
-        if (isLatin1) {
-            byte[] buff = new byte[end - count];
-            for (int i = start; i < end; i++)
-                buff[i] = val[i << 1];
-            return new String(buff, (byte)0);
-        }
-        if ((start == 0) && (end == val.length))
-            val = val.clone();
-        return new String(val, start << 1, (end - start) << 1, (byte)1);
-    }
+    public native String substring(int start, int end);
 
     private void shift(int offset, int n) {
         System.arraycopy(value, offset << coder, value, (offset + n) << coder, (count - offset) << coder);
@@ -524,17 +414,9 @@ abstract sealed class AbstractStringBuilder implements Appendable, CharSequence 
         return this;
     }
 
-    public int indexOf(String str) {
-        if (coder == String.LATIN1)
-            return StringLatin1.indexOf(value, str.value(), 0);
-        return StringUTF16.indexOf(value, str.value(), 0);
-    }
+    public native int indexOf(String str);
 
-    public int lastIndexOf(String str) {
-        if (coder == 0)
-            return StringLatin1.lastIndexOf(value, str.value(), count - 1);
-        return StringUTF16.lastIndexOf(value, str.value(), count - 1);
-    }
+    public native int lastIndexOf(String str);
 
     @Override
     public abstract String toString();
@@ -594,16 +476,7 @@ abstract sealed class AbstractStringBuilder implements Appendable, CharSequence 
             ensureCapacityInternal(minimumCapacity);
     }
 
-    public void getChars(int srcBegin, int srcEnd, char[] dst, int dstBegin) {
-        checkFromToIndex(srcBegin, srcEnd, count);
-        int n = srcEnd - srcBegin;
-        if (dstBegin < 0 || dstBegin > dst.length - n)
-            throw new IndexOutOfBoundsException("Index out of bounds");
-        if (coder == String.LATIN1)
-            StringLatin1.getChars(value, srcBegin, srcEnd, dst, dstBegin);
-        else
-            StringUTF16.getChars(value, srcBegin, srcEnd, dst, dstBegin);
-    }
+    public native void getChars(int srcBegin, int srcEnd, char[] dst, int dstBegin);
 
     private void ensureCapacityInternal(int minimumCapacity) {
         byte coder = this.coder;

@@ -933,104 +933,41 @@ public class Arrays {
         return true;
     }
 
-    public static void fill(long[] a, long val) {
-        for (int i = 0, len = a.length; i < len; i++)
-            a[i] = val;
-    }
+    public static native void fill(long[] a, long val);
 
-    public static void fill(long[] a, int fromIndex, int toIndex, long val) {
-        rangeCheck(a.length, fromIndex, toIndex);
-        for (int i = fromIndex; i < toIndex; i++)
-            a[i] = val;
-    }
+    public static native void fill(long[] a, int fromIndex, int toIndex, long val);
 
-    public static void fill(int[] a, int val) {
-        for (int i = 0, len = a.length; i < len; i++)
-            a[i] = val;
-    }
+    public static native void fill(int[] a, int val);
 
-    public static void fill(int[] a, int fromIndex, int toIndex, int val) {
-        rangeCheck(a.length, fromIndex, toIndex);
-        for (int i = fromIndex; i < toIndex; i++)
-            a[i] = val;
-    }
+    public static native void fill(int[] a, int fromIndex, int toIndex, int val);
 
-    public static void fill(short[] a, short val) {
-        for (int i = 0, len = a.length; i < len; i++)
-            a[i] = val;
-    }
+    public static native void fill(short[] a, short val);
 
-    public static void fill(short[] a, int fromIndex, int toIndex, short val) {
-        rangeCheck(a.length, fromIndex, toIndex);
-        for (int i = fromIndex; i < toIndex; i++)
-            a[i] = val;
-    }
+    public static native void fill(short[] a, int fromIndex, int toIndex, short val);
 
-    public static void fill(char[] a, char val) {
-        for (int i = 0, len = a.length; i < len; i++)
-            a[i] = val;
-    }
+    public static native void fill(char[] a, char val);
 
-    public static void fill(char[] a, int fromIndex, int toIndex, char val) {
-        rangeCheck(a.length, fromIndex, toIndex);
-        for (int i = fromIndex; i < toIndex; i++)
-            a[i] = val;
-    }
+    public static native void fill(char[] a, int fromIndex, int toIndex, char val);
 
-    public static void fill(byte[] a, byte val) {
-        for (int i = 0, len = a.length; i < len; i++)
-            a[i] = val;
-    }
+    public static native void fill(byte[] a, byte val);
 
-    public static void fill(byte[] a, int fromIndex, int toIndex, byte val) {
-        rangeCheck(a.length, fromIndex, toIndex);
-        for (int i = fromIndex; i < toIndex; i++)
-            a[i] = val;
-    }
+    public static native void fill(byte[] a, int fromIndex, int toIndex, byte val);
 
-    public static void fill(boolean[] a, boolean val) {
-        for (int i = 0, len = a.length; i < len; i++)
-            a[i] = val;
-    }
+    public static native void fill(boolean[] a, boolean val);
 
-    public static void fill(boolean[] a, int fromIndex, int toIndex, boolean val) {
-        rangeCheck(a.length, fromIndex, toIndex);
-        for (int i = fromIndex; i < toIndex; i++)
-            a[i] = val;
-    }
+    public static native void fill(boolean[] a, int fromIndex, int toIndex, boolean val);
 
-    public static void fill(double[] a, double val) {
-        for (int i = 0, len = a.length; i < len; i++)
-            a[i] = val;
-    }
+    public static native void fill(double[] a, double val);
 
-    public static void fill(double[] a, int fromIndex, int toIndex,double val) {
-        rangeCheck(a.length, fromIndex, toIndex);
-        for (int i = fromIndex; i < toIndex; i++)
-            a[i] = val;
-    }
+    public static native void fill(double[] a, int fromIndex, int toIndex, double val);
 
-    public static void fill(float[] a, float val) {
-        for (int i = 0, len = a.length; i < len; i++)
-            a[i] = val;
-    }
+    public static native void fill(float[] a, float val);
 
-    public static void fill(float[] a, int fromIndex, int toIndex, float val) {
-        rangeCheck(a.length, fromIndex, toIndex);
-        for (int i = fromIndex; i < toIndex; i++)
-            a[i] = val;
-    }
+    public static native void fill(float[] a, int fromIndex, int toIndex, float val);
 
-    public static void fill(Object[] a, Object val) {
-        for (int i = 0, len = a.length; i < len; i++)
-            a[i] = val;
-    }
+    public static native void fill(Object[] a, Object val);
 
-    public static void fill(Object[] a, int fromIndex, int toIndex, Object val) {
-        rangeCheck(a.length, fromIndex, toIndex);
-        for (int i = fromIndex; i < toIndex; i++)
-            a[i] = val;
-    }
+    public static native void fill(Object[] a, int fromIndex, int toIndex, Object val);
 
     @SuppressWarnings("unchecked")
     public static <T> T[] copyOf(T[] original, int newLength) {

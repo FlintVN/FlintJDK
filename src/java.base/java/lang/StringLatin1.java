@@ -1,52 +1,6 @@
 package java.lang;
 
-import jdk.internal.vm.annotation.IntrinsicCandidate;
-
 final class StringLatin1 {
-    @IntrinsicCandidate
-    public static int indexOf(byte[] value, byte[] str, int fromIndex) {
-        if (str.length == 0)
-            return 0;
-        if (value.length == 0)
-            return -1;
-        byte first = str[0];
-        int max = value.length - str.length;
-        for (int i = fromIndex; i <= max; i++) {
-            if (value[i] != first)
-                while (++i <= max && value[i] != first);
-            if (i <= max) {
-                int j = i + 1;
-                int end = j + str.length - 1;
-                for (int k = 1; j < end && value[j] == str[k]; j++, k++);
-                if (j == end)
-                    return i;
-            }
-        }
-        return -1;
-    }
-
-    public static int lastIndexOf(byte[] value, byte[] str, int fromIndex) {
-        if (str.length == 0)
-            return value.length - 1;
-        if (value.length < str.length)
-            return -1;
-
-        for (int i = fromIndex - (str.length - 1); i >= 0; i--) {
-            if (value[i] == str[0]) {
-                boolean found = true;
-                for (int j = 1; j < str.length; j++) {
-                    if (value[i + j] != str[j]) {
-                        found = false;
-                        break;
-                    }
-                }
-                if (found)
-                    return i;
-            }
-        }
-        return -1;
-    }
-
     public static String replace(byte[] value, char oldChar, char newChar) {
         if (oldChar > 255)
             return null;
@@ -187,17 +141,5 @@ final class StringLatin1 {
         while ((st < len) && ((value[len - 1] & 0xFF) <= ' '))
             len--;
         return ((st > 0) || (len < value.length)) ? new String(value, st, len - st, (byte)0) : null;
-    }
-
-    public static void getChars(byte[] value, int srcBegin, int srcEnd, char[] dst, int dstBegin) {
-        if (srcBegin < srcEnd) {
-            int length = value.length;
-            if (srcBegin < 0)
-                throw new StringIndexOutOfBoundsException("Index " + srcBegin + " out of bounds for length " + length);
-            else if (srcEnd > length)
-                throw new StringIndexOutOfBoundsException("Last index " + srcEnd + " out of bounds for length" + length);
-        }
-        for (int i = srcBegin; i < srcEnd; i++)
-            dst[dstBegin++] = (char)(value[i] & 0xFF);
     }
 }
