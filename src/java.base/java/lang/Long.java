@@ -148,20 +148,7 @@ public final class Long extends Number implements Comparable<Long> {
         return index;
     }
 
-    static int stringSize(long x) {
-        int d = 1;
-        if (x >= 0) {
-            d = 0;
-            x = -x;
-        }
-        long p = -10;
-        for (int i = 1; i < 19; i++) {
-            if (x > p)
-                return i + d;
-            p = 10 * p;
-        }
-        return 19 + d;
-    }
+    static native int stringSize(long x);
 
     public static long parseLong(String s, int radix) throws NumberFormatException {
         return parseLong(s, 0, s.length(), radix);
@@ -393,166 +380,41 @@ public final class Long extends Number implements Comparable<Long> {
         return compare(this.value, anotherLong.value);
     }
 
-    public static int compare(long x, long y) {
-        return (x < y) ? -1 : ((x == y) ? 0 : 1);
-    }
+    public static native int compare(long x, long y);
 
-    public static int compareUnsigned(long x, long y) {
-        return compare(x + MIN_VALUE, y + MIN_VALUE);
-    }
+    public static native int compareUnsigned(long x, long y);
 
-    public static long divideUnsigned(long dividend, long divisor) {
-        if (divisor >= 0) {
-            final long q = (dividend >>> 1) / divisor << 1;
-            final long r = dividend - q * divisor;
-            return q + ((r | ~(r - divisor)) >>> (Long.SIZE - 1));
-        }
-        return (dividend & ~(dividend - divisor)) >>> (Long.SIZE - 1);
-    }
+    public static native long divideUnsigned(long dividend, long divisor);
 
-    public static long remainderUnsigned(long dividend, long divisor) {
-        if (divisor >= 0) {
-            final long q = (dividend >>> 1) / divisor << 1;
-            final long r = dividend - q * divisor;
-            return r - ((~(r - divisor) >> (Long.SIZE - 1)) & divisor);
-        }
-        return dividend - (((dividend & ~(dividend - divisor)) >> (Long.SIZE - 1)) & divisor);
-    }
+    public static native long remainderUnsigned(long dividend, long divisor);
 
-    public static long highestOneBit(long i) {
-        return i & (MIN_VALUE >>> numberOfLeadingZeros(i));
-    }
+    public static native long highestOneBit(long i);
 
-    public static long lowestOneBit(long i) {
-        return i & -i;
-    }
+    public static native long lowestOneBit(long i);
 
-    public static int numberOfLeadingZeros(long i) {
-        int x = (int)(i >>> 32);
-        return x == 0 ? 32 + Integer.numberOfLeadingZeros((int)i) : Integer.numberOfLeadingZeros(x);
-    }
+    public static native int numberOfLeadingZeros(long i);
 
-    public static int numberOfTrailingZeros(long i) {
-        int x = (int)i;
-        return x == 0 ? 32 + Integer.numberOfTrailingZeros((int)(i >>> 32)) : Integer.numberOfTrailingZeros(x);
-    }
+    public static native int numberOfTrailingZeros(long i);
 
-     public static int bitCount(long i) {
-        i = i - ((i >>> 1) & 0x5555555555555555L);
-        i = (i & 0x3333333333333333L) + ((i >>> 2) & 0x3333333333333333L);
-        i = (i + (i >>> 4)) & 0x0f0f0f0f0f0f0f0fL;
-        i = i + (i >>> 8);
-        i = i + (i >>> 16);
-        i = i + (i >>> 32);
-        return (int)i & 0x7f;
-     }
+    public static native int bitCount(long i);
 
-    public static long rotateLeft(long i, int distance) {
-        return (i << distance) | (i >>> -distance);
-    }
+    public static native long rotateLeft(long i, int distance);
 
-    public static long rotateRight(long i, int distance) {
-        return (i >>> distance) | (i << -distance);
-    }
+    public static native long rotateRight(long i, int distance);
 
-    public static long reverse(long i) {
-        i = (i & 0x5555555555555555L) << 1 | (i >>> 1) & 0x5555555555555555L;
-        i = (i & 0x3333333333333333L) << 2 | (i >>> 2) & 0x3333333333333333L;
-        i = (i & 0x0f0f0f0f0f0f0f0fL) << 4 | (i >>> 4) & 0x0f0f0f0f0f0f0f0fL;
+    public static native long reverse(long i);
 
-        return reverseBytes(i);
-    }
+    public static native long compress(long i, long mask);
 
-    public static long compress(long i, long mask) {
-        i = i & mask;
-        long maskCount = ~mask << 1;
+    public static native long expand(long i, long mask);
 
-        for (int j = 0; j < 6; j++) {
-            long maskPrefix = parallelSuffix(maskCount);
-            long maskMove = maskPrefix & mask;
-            mask = (mask ^ maskMove) | (maskMove >>> (1 << j));
-            long t = i & maskMove;
-            i = (i ^ t) | (t >>> (1 << j));
-            maskCount = maskCount & ~maskPrefix;
-        }
-        return i;
-    }
+    public static native int signum(long i);
 
-    public static long expand(long i, long mask) {
-        long originalMask = mask;
-        long maskCount = ~mask << 1;
-        long maskPrefix = parallelSuffix(maskCount);
-        long maskMove1 = maskPrefix & mask;
-        mask = (mask ^ maskMove1) | (maskMove1 >>> (1 << 0));
-        maskCount = maskCount & ~maskPrefix;
+    public static native long reverseBytes(long i);
 
-        maskPrefix = parallelSuffix(maskCount);
-        long maskMove2 = maskPrefix & mask;
-        mask = (mask ^ maskMove2) | (maskMove2 >>> (1 << 1));
-        maskCount = maskCount & ~maskPrefix;
+    public static native long sum(long a, long b);
 
-        maskPrefix = parallelSuffix(maskCount);
-        long maskMove3 = maskPrefix & mask;
-        mask = (mask ^ maskMove3) | (maskMove3 >>> (1 << 2));
-        maskCount = maskCount & ~maskPrefix;
+    public static native long max(long a, long b);
 
-        maskPrefix = parallelSuffix(maskCount);
-        long maskMove4 = maskPrefix & mask;
-        mask = (mask ^ maskMove4) | (maskMove4 >>> (1 << 3));
-        maskCount = maskCount & ~maskPrefix;
-
-        maskPrefix = parallelSuffix(maskCount);
-        long maskMove5 = maskPrefix & mask;
-        mask = (mask ^ maskMove5) | (maskMove5 >>> (1 << 4));
-        maskCount = maskCount & ~maskPrefix;
-
-        maskPrefix = parallelSuffix(maskCount);
-        long maskMove6 = maskPrefix & mask;
-
-        long t = i << (1 << 5);
-        i = (i & ~maskMove6) | (t & maskMove6);
-        t = i << (1 << 4);
-        i = (i & ~maskMove5) | (t & maskMove5);
-        t = i << (1 << 3);
-        i = (i & ~maskMove4) | (t & maskMove4);
-        t = i << (1 << 2);
-        i = (i & ~maskMove3) | (t & maskMove3);
-        t = i << (1 << 1);
-        i = (i & ~maskMove2) | (t & maskMove2);
-        t = i << (1 << 0);
-        i = (i & ~maskMove1) | (t & maskMove1);
-
-        return i & originalMask;
-    }
-
-    private static long parallelSuffix(long maskCount) {
-        long maskPrefix = maskCount ^ (maskCount << 1);
-        maskPrefix = maskPrefix ^ (maskPrefix << 2);
-        maskPrefix = maskPrefix ^ (maskPrefix << 4);
-        maskPrefix = maskPrefix ^ (maskPrefix << 8);
-        maskPrefix = maskPrefix ^ (maskPrefix << 16);
-        maskPrefix = maskPrefix ^ (maskPrefix << 32);
-        return maskPrefix;
-    }
-
-    public static int signum(long i) {
-        return (int)((i >> 63) | (-i >>> 63));
-    }
-
-    public static long reverseBytes(long i) {
-        i = (i & 0x00ff00ff00ff00ffL) << 8 | (i >>> 8) & 0x00ff00ff00ff00ffL;
-        return (i << 48) | ((i & 0xffff0000L) << 16) | ((i >>> 16) & 0xffff0000L) | (i >>> 48);
-    }
-
-    public static long sum(long a, long b) {
-        return a + b;
-    }
-
-    public static long max(long a, long b) {
-        return (a > b) ? a : b;
-    }
-
-    public static long min(long a, long b) {
-        return (a < b) ? a : b;
-    }
+    public static native long min(long a, long b);
 }
