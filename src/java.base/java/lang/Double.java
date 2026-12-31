@@ -79,17 +79,11 @@ public final class Double extends Number implements Comparable<Double> {
         throw new NumberFormatException("TODO");
     }
 
-    public static boolean isNaN(double v) {
-        return (v != v);
-    }
+    public static native boolean isNaN(double v);
 
-    public static boolean isInfinite(double v) {
-        return Math.abs(v) > MAX_VALUE;
-    }
+    public static native boolean isInfinite(double v);
 
-    public static boolean isFinite(double d) {
-        return Math.abs(d) <= Double.MAX_VALUE;
-    }
+    public static native boolean isFinite(double d);
 
     public Double(double value) {
         this.value = value;
@@ -147,20 +141,14 @@ public final class Double extends Number implements Comparable<Double> {
         return Double.hashCode(value);
     }
 
-    public static int hashCode(double value) {
-        return Long.hashCode(doubleToLongBits(value));
-    }
+    public static native int hashCode(double value);
 
     @Override
     public boolean equals(Object obj) {
         return (obj instanceof Double) && (doubleToLongBits(((Double)obj).value) == doubleToLongBits(value));
     }
 
-    public static long doubleToLongBits(double value) {
-        if (!isNaN(value))
-            return doubleToRawLongBits(value);
-        return 0x7ff8000000000000L;
-    }
+    public static native long doubleToLongBits(double value);
 
     public static native long doubleToRawLongBits(double value);
 
@@ -171,27 +159,11 @@ public final class Double extends Number implements Comparable<Double> {
         return Double.compare(value, anotherDouble.value);
     }
 
-    public static int compare(double d1, double d2) {
-        if (d1 < d2)
-            return -1;
-        if (d1 > d2)
-            return 1;
+    public static native int compare(double d1, double d2);
 
-        long thisBits = Double.doubleToLongBits(d1);
-        long anotherBits = Double.doubleToLongBits(d2);
+    public static native double sum(double a, double b);
 
-        return (thisBits == anotherBits ? 0 : (thisBits < anotherBits ? -1 : 1));
-    }
+    public static native double max(double a, double b);
 
-    public static double sum(double a, double b) {
-        return a + b;
-    }
-
-    public static double max(double a, double b) {
-        return Math.max(a, b);
-    }
-
-    public static double min(double a, double b) {
-        return Math.min(a, b);
-    }
+    public static native double min(double a, double b);
 }

@@ -2,9 +2,6 @@ package java.lang;
 
 import jdk.internal.math.FloatToDecimal;
 
-import static java.lang.Math.FLOAT_EXP_BIAS;
-import static java.lang.Math.FLOAT_SIGNIFICAND_WIDTH;
-
 public final class Float extends Number implements Comparable<Float> {
     public static final float POSITIVE_INFINITY = 1.0f / 0.0f;
     public static final float NEGATIVE_INFINITY = -1.0f / 0.0f;
@@ -52,17 +49,11 @@ public final class Float extends Number implements Comparable<Float> {
         throw new NumberFormatException("TODO");
     }
 
-    public static boolean isNaN(float v) {
-        return (v != v);
-    }
+    public static native boolean isNaN(float v);
 
-    public static boolean isInfinite(float v) {
-        return Math.abs(v) > MAX_VALUE;
-    }
+    public static native boolean isInfinite(float v);
 
-    public static boolean isFinite(float f) {
-        return Math.abs(f) <= Float.MAX_VALUE;
-    }
+    public static native boolean isFinite(float f);
 
     public Float(float value) {
         this.value = value;
@@ -124,112 +115,33 @@ public final class Float extends Number implements Comparable<Float> {
         return Float.hashCode(value);
     }
 
-    public static int hashCode(float value) {
-        return floatToIntBits(value);
-    }
+    public static native int hashCode(float value);
 
     @Override
     public boolean equals(Object obj) {
         return (obj instanceof Float) && (floatToIntBits(((Float)obj).value) == floatToIntBits(value));
     }
 
-    public static int floatToIntBits(float value) {
-        if (!isNaN(value))
-            return floatToRawIntBits(value);
-        return 0x7fc00000;
-    }
+    public static native int floatToIntBits(float value);
 
     public static native int floatToRawIntBits(float value);
 
     public static native float intBitsToFloat(int bits);
 
-    public static float float16ToFloat(short floatBinary16) {
-        int bin16arg = (int)floatBinary16;
-        int bin16SignBit = 0x8000 & bin16arg;
-        int bin16ExpBits = 0x7c00 & bin16arg;
-        int bin16SignifBits = 0x03FF & bin16arg;
+    public static native float float16ToFloat(short floatBinary16);
 
-        float sign = (bin16SignBit != 0) ? -1.0f : 1.0f;
-
-        int bin16Exp = (bin16ExpBits >> 10) - 15;
-        if (bin16Exp == -15)
-            return sign * (0x1p-24f * bin16SignifBits);
-        else if (bin16Exp == 16) {
-            if (bin16SignifBits == 0)
-                return sign * Float.POSITIVE_INFINITY;
-            else
-                Float.intBitsToFloat((bin16SignBit << 16) | 0x7f80_0000 | (bin16SignifBits << (FLOAT_SIGNIFICAND_WIDTH - 11)));
-        }
-
-        int floatExpBits = (bin16Exp + FLOAT_EXP_BIAS) << (FLOAT_SIGNIFICAND_WIDTH - 1);
-
-        return Float.intBitsToFloat((bin16SignBit << 16) | floatExpBits | (bin16SignifBits << (FLOAT_SIGNIFICAND_WIDTH - 11)));
-    }
-
-    public static short floatToFloat16(float f) {
-        int doppel = Float.floatToRawIntBits(f);
-        short sign_bit = (short)((doppel & 0x8000_0000) >> 16);
-
-        if (Float.isNaN(f))
-            return (short)(sign_bit | 0x7c00 | (doppel & 0x007f_e000) >> 13 | (doppel & 0x0000_1ff0) >> 4 | (doppel & 0x0000_000f));
-
-        float abs_f = Math.abs(f);
-
-        if (abs_f >= (0x1.ffcp15f + 0x0.002p15f))
-            return (short)(sign_bit | 0x7c00);
-
-        if (abs_f <= 0x1.0p-24f * 0.5f)
-            return sign_bit;
-
-        int exp = Math.getExponent(f);
-
-        int expdelta = 0;
-        int msb = 0x0000_0000;
-        if (exp < -14) {
-            expdelta = -14 - exp;
-            exp = -15;
-            msb = 0x0080_0000;
-        }
-        int f_signif_bits = doppel & 0x007f_ffff | msb;
-
-        short signif_bits = (short)(f_signif_bits >> (13 + expdelta));
-
-        int lsb = f_signif_bits & (1 << 13 + expdelta);
-        int round = f_signif_bits & (1 << 12 + expdelta);
-        int sticky = f_signif_bits & ((1 << 12 + expdelta) - 1);
-
-        if (round != 0 && ((lsb | sticky) != 0 ))
-            signif_bits++;
-
-        return (short)(sign_bit | ( ((exp + 15) << 10) + signif_bits ) );
-    }
+    public static native short floatToFloat16(float f);
 
     @Override
     public int compareTo(Float anotherFloat) {
         return Float.compare(value, anotherFloat.value);
     }
 
-    public static int compare(float f1, float f2) {
-        if (f1 < f2)
-            return -1;
-        if (f1 > f2)
-            return 1;
+    public static native int compare(float f1, float f2);
 
-        int thisBits = Float.floatToIntBits(f1);
-        int anotherBits = Float.floatToIntBits(f2);
+    public static native float sum(float a, float b);
 
-        return (thisBits == anotherBits ? 0 : (thisBits < anotherBits ? -1 : 1));
-    }
+    public static native float max(float a, float b);
 
-    public static float sum(float a, float b) {
-        return a + b;
-    }
-
-    public static float max(float a, float b) {
-        return Math.max(a, b);
-    }
-
-    public static float min(float a, float b) {
-        return Math.min(a, b);
-    }
+    public static native float min(float a, float b);
 }
